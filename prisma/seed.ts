@@ -2,6 +2,7 @@ import "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 import { encryptPii, computeBlindIndex } from "../src/lib/crypto";
+import { passwordSchema } from "../src/lib/validation";
 
 const prisma = new PrismaClient();
 
@@ -74,10 +75,27 @@ async function main() {
     });
   }
 
-  // Strong demo passwords for local evaluation (change immediately in production).
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@XDSHS!2027";
-  const doctorPassword = process.env.SEED_DOCTOR_PASSWORD ?? "Doctor@XDSHS!2027";
-  const patientPassword = process.env.SEED_PATIENT_PASSWORD ?? "Patient@XDSHS!2027";
+  // Never create demo accounts in production.
+  if (process.env.NODE_ENV === "production") {
+    console.log("Refusing to create demo accounts when NODE_ENV=production.");
+    return;
+  }
+
+  // Require explicit strong passwords from environment variables (no defaults).
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const doctorPassword = process.env.SEED_DOCTOR_PASSWORD;
+  const patientPassword = process.env.SEED_PATIENT_PASSWORD;
+
+  if (!adminPassword || !doctorPassword || !patientPassword) {
+    console.log(
+      "Skipping demo account creation: set SEED_ADMIN_PASSWORD, SEED_DOCTOR_PASSWORD, and SEED_PATIENT_PASSWORD in your local environment."
+    );
+    return;
+  }
+
+  passwordSchema.parse(adminPassword);
+  passwordSchema.parse(doctorPassword);
+  passwordSchema.parse(patientPassword);
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@xdshs.local" },

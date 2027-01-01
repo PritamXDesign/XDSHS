@@ -2,9 +2,10 @@
 
 **Clinic and hospital management, one system.**
 
-A privacy-first, touchscreen-friendly clinic and hospital management platform (**Smart Health Solution**) maintained by **XD Studio**. Built with **Next.js 14 (App Router, TypeScript)**, **Prisma**, **SQLite** (PostgreSQL-ready), **Tailwind CSS**, and **Zod**.
+A privacy-first, touchscreen-friendly clinic and hospital management platform (**Smart Health Solution / XDSHS**) maintained by **XD Studio**. Built with **Next.js 14 (App Router, TypeScript)**, **Prisma**, **SQLite** (PostgreSQL-ready), **Tailwind CSS**, and **Zod**.
 
 - **Brand / Maintainer:** XD Studio
+- **Short Name:** XDSHS
 - **Repository:** https://github.com/PritamXDesign/XDSHS
 
 ---
@@ -38,6 +39,15 @@ flowchart LR
 
 ---
 
+## Security Status & Known Limitations
+
+- **Pending — Password reset / forgot password:** Not yet implemented.
+- **Pending — Email verification:** Not yet implemented.
+- **Single-instance rate limiting:** `src/lib/rate-limit.ts` stores counters in memory (`Map`), so limits apply per server instance only. Multi-instance production deployments should replace it with a shared atomic store (e.g., Redis / Upstash).
+- **Application-level audit immutability:** `AuditLog` is append-only in application code (`logAudit()` only calls `create()`), not yet enforced at the database layer. In production PostgreSQL, revoke `UPDATE` and `DELETE` on `"AuditLog"` for the application role or enforce immutability with a database trigger.
+
+---
+
 ## Installation & Local Usage
 
 ```bash
@@ -45,6 +55,8 @@ npm install
 cp .env.example .env
 # Generate 64-char hex values for ENCRYPTION_KEY, BLIND_INDEX_KEY, and SESSION_SECRET:
 # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# Optionally set SEED_ADMIN_PASSWORD, SEED_DOCTOR_PASSWORD, and SEED_PATIENT_PASSWORD
+# (10+ chars, upper, lower, number, symbol) for local development demo accounts only.
 npm run db:push
 npm run db:seed
 npm run dev
@@ -52,17 +64,15 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-### Seeded Demo Accounts (from `prisma/seed.ts`)
-- **Admin:** `admin@xdshs.local` / `Admin@XDSHS!2027`
-- **Doctor:** `doctor@xdshs.local` / `Doctor@XDSHS!2027`
-- **Patient:** `patient@xdshs.local` / `Patient@XDSHS!2027`
-
-*(Override with `SEED_ADMIN_PASSWORD`, `SEED_DOCTOR_PASSWORD`, `SEED_PATIENT_PASSWORD` before seeding in non-local environments.)*
+### Local Development Seeding
+- `npm run db:seed` always populates the 56 medical specialties.
+- Demo accounts (`admin@xdshs.local`, `doctor@xdshs.local`, `neuro@xdshs.local`, `patient@xdshs.local`) are **never** created when `NODE_ENV=production`.
+- In local development, demo accounts are only created when `SEED_ADMIN_PASSWORD`, `SEED_DOCTOR_PASSWORD`, and `SEED_PATIENT_PASSWORD` are explicitly provided in the environment—no default passwords exist in the repository.
 
 ---
 
 ## Production (PostgreSQL)
-Change `provider = "sqlite"` to `provider = "postgresql"` in `prisma/schema.prisma`, set `DATABASE_URL` and `COOKIE_SECURE="true"`, and run `prisma db push` (or `prisma migrate deploy`).
+Change `provider = "sqlite"` to `provider = "postgresql"` in `prisma/schema.prisma`, set `DATABASE_URL` and `COOKIE_SECURE="true"`, configure strong random keys, and run `prisma db push` (or `prisma migrate deploy`).
 
 ---
 
