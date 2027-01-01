@@ -64,6 +64,14 @@ export default async function LandingPage() {
         </header>
 
         <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
+          {clinic.clinicEmblemUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={clinic.clinicEmblemUrl}
+              alt={`${clinic.clinicName} emblem`}
+              className="mb-5 h-28 w-28 rounded-2xl object-cover shadow-md sm:h-32 sm:w-32"
+            />
+          )}
           <h1 className="brand-primary-text text-3xl font-bold tracking-tight sm:text-5xl">
             {clinic.clinicName}
           </h1>

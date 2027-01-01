@@ -107,7 +107,8 @@ Customize any deployment using optional environment variables injected server-si
 | Variable | Description |
 | --- | --- |
 | `CLINIC_NAME` | Clinic display name (used in header, browser tab title, login, portals, and printouts) |
-| `CLINIC_LOGO_URL` | Optional logo URL (`https://`, `http://`, or relative `/path`) shown in header, login, Rx print, and bill print |
+| `CLINIC_LOGO_URL` | Optional navbar/header logo URL (`https://`, `http://`, or relative `/path`) |
+| `CLINIC_EMBLEM_URL` | Optional square emblem shown above the doctor's name on the solo clinic home page |
 | `CLINIC_COLOR_PRIMARY` | Main brand hex color (header, primary buttons, headings, links, `theme-color` meta) |
 | `CLINIC_COLOR_ACCENT` | Accent hex color (highlights, badges, active states, queue token numbers) |
 | `CLINIC_COLOR_BG` | Page background tint hex color |
@@ -115,7 +116,8 @@ Customize any deployment using optional environment variables injected server-si
 ### Example: Dantveda Clinic
 ```env
 CLINIC_NAME="Dantveda Clinic"
-CLINIC_LOGO_URL="https://example.com/dantveda-logo.png"
+CLINIC_LOGO_URL="/images/dantveda-wordmark.png"
+CLINIC_EMBLEM_URL="/images/dantveda-emblem.jpg"
 CLINIC_COLOR_PRIMARY="#2C3E50"
 CLINIC_COLOR_ACCENT="#F4D07D"
 CLINIC_COLOR_BG="#FFF8E7"

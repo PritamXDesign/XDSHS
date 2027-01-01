@@ -46,7 +46,7 @@ export function LoginForm({
     <div className="flex min-h-[100dvh] flex-col items-center justify-center px-4 py-8 sm:py-12">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <Link href="/" className="brand-primary-text mb-6 inline-flex min-h-[44px] items-center gap-2">
-          <ClinicBrand clinicName={clinicName} logoUrl={clinicLogoUrl} size="lg" />
+          <ClinicBrand clinicName={clinicName} logoUrl={clinicLogoUrl} size="lg" onDark={false} />
         </Link>
         <h1 className="brand-primary-text text-xl font-semibold sm:text-2xl">Sign in to your portal</h1>
         <p className="mt-1 text-sm text-slate-600">

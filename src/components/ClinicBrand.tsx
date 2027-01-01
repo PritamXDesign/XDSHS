@@ -4,23 +4,33 @@ export function ClinicBrand({
   clinicName,
   logoUrl,
   size = "md",
+  onDark = true,
 }: {
   clinicName: string;
   logoUrl: string | null;
   size?: "sm" | "md" | "lg";
+  onDark?: boolean;
 }) {
   const iconHeightClass = size === "lg" ? "h-12" : size === "sm" ? "h-8" : "h-9";
   const imgHeightClass =
-    size === "lg" ? "h-[36px] sm:h-[44px]" : "h-[30px] sm:h-[36px]";
+    size === "lg" ? "h-[40px] sm:h-[48px]" : "h-[30px] sm:h-[36px]";
 
   if (logoUrl) {
+    // On dark headers (default), show transparent/white wordmarks directly.
+    // On light cards/print surfaces, wrap in a subtle primary pill so white text stays legible.
     return (
-      <span className="inline-flex shrink-0 items-center rounded-lg bg-white px-2 py-1 shadow-sm">
+      <span
+        className={
+          onDark
+            ? "inline-flex shrink-0 items-center"
+            : "brand-primary-bg inline-flex shrink-0 items-center rounded-xl px-3 py-1.5 shadow-sm"
+        }
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoUrl}
           alt={clinicName}
-          className={`${imgHeightClass} w-auto max-w-[180px] object-contain`}
+          className={`${imgHeightClass} w-auto max-w-[220px] object-contain`}
         />
       </span>
     );

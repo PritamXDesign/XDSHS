@@ -16,6 +16,7 @@ export interface ClinicConfig {
   clinicName: string;
   clinicHours: string;
   clinicLogoUrl: string | null;
+  clinicEmblemUrl: string | null;
   hasCustomName: boolean;
   theme: ClinicTheme;
 }
@@ -114,6 +115,7 @@ export function getClinicConfig(): ClinicConfig {
   const clinicName = customName || (isSoloEdition() ? "Smart Health Clinic" : "Smart Health Solution");
   const clinicHours = process.env.CLINIC_HOURS?.trim() || "Mon–Sat · 9:00 AM – 6:00 PM";
   const clinicLogoUrl = sanitizeLogoUrl(process.env.CLINIC_LOGO_URL);
+  const clinicEmblemUrl = sanitizeLogoUrl(process.env.CLINIC_EMBLEM_URL);
 
   const primary = normalizeHex(process.env.CLINIC_COLOR_PRIMARY, DEFAULT_PRIMARY);
   const accent = normalizeHex(process.env.CLINIC_COLOR_ACCENT, DEFAULT_ACCENT);
@@ -127,6 +129,7 @@ export function getClinicConfig(): ClinicConfig {
     clinicName,
     clinicHours,
     clinicLogoUrl,
+    clinicEmblemUrl,
     hasCustomName: Boolean(customName),
     theme: {
       primary,
