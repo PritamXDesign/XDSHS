@@ -64,11 +64,7 @@ export default async function LandingPage() {
         </header>
 
         <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
-          <span className="brand-accent-badge inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            {clinic.clinicName}
-          </span>
-          <h1 className="brand-primary-text mt-5 text-3xl font-bold tracking-tight sm:text-5xl">
+          <h1 className="brand-primary-text text-3xl font-bold tracking-tight sm:text-5xl">
             {clinic.clinicName}
           </h1>
           <p className="mt-3 text-lg font-medium opacity-85 sm:text-xl">
@@ -127,11 +123,7 @@ export default async function LandingPage() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="brand-accent-badge inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            {clinic.clinicName}
-          </span>
-          <h1 className="brand-primary-text mt-5 text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.25rem]">
+          <h1 className="brand-primary-text text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.25rem]">
             Clinic and hospital management,
             <br />
             one system.
