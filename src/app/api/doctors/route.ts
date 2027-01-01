@@ -6,8 +6,12 @@ import { hashPassword } from "@/lib/password";
 import { maskEmail, maskNic, maskPhone } from "@/lib/privacy";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { createDoctorSchema } from "@/lib/validation";
+import { blockInSoloMode } from "@/lib/edition";
 
 export async function GET(req: Request) {
+  const soloBlock = blockInSoloMode();
+  if (soloBlock) return soloBlock;
+
   const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
   if (error) return error;
 
@@ -44,6 +48,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const soloBlock = blockInSoloMode();
+  if (soloBlock) return soloBlock;
+
   const { session, error } = await requireApiRole(req, ["ADMIN"], { checkCsrf: true });
   if (error) return error;
 

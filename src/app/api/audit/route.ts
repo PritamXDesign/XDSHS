@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
+import { blockInSoloMode } from "@/lib/edition";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const soloBlock = blockInSoloMode();
+  if (soloBlock) return soloBlock;
+
   const { error } = await requireApiRole(req, ["ADMIN"]);
   if (error) return error;
 

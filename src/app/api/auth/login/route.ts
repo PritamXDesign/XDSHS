@@ -11,6 +11,7 @@ import {
 import { logAudit, truncateIp } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
+import { isSoloEdition } from "@/lib/edition";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
@@ -67,6 +68,22 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: "Account temporarily locked due to repeated failed attempts. Try again later." },
       { status: 423 }
+    );
+  }
+
+  if (isSoloEdition() && user.role === "ADMIN") {
+    await logAudit({
+      actorUserId: user.id,
+      actorRole: user.role,
+      action: "AUTH_LOGIN_EDITION_BLOCKED",
+      resourceType: "USER",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipPrefix,
+    });
+    return NextResponse.json(
+      { error: "Admin portal is disabled in solo clinic edition." },
+      { status: 403 }
     );
   }
 

@@ -3,9 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { bookAppointmentSchema } from "@/lib/validation";
+import { isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR", "PATIENT"] : ["ADMIN", "DOCTOR", "PATIENT"]
+  );
   if (error) return error;
 
   const where =

@@ -23,7 +23,16 @@ interface Patient {
   appointmentCount: number;
 }
 
-export function DoctorDashboard({ csrfToken, doctorId }: { csrfToken: string; doctorId: string }) {
+export function DoctorDashboard({
+  csrfToken,
+  doctorId,
+  edition = "hospital",
+}: {
+  csrfToken: string;
+  doctorId: string;
+  edition?: "hospital" | "solo";
+}) {
+  const isSolo = edition === "solo";
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -69,26 +78,45 @@ export function DoctorDashboard({ csrfToken, doctorId }: { csrfToken: string; do
     load();
   }
 
+  const todayKey = new Date().toDateString();
+  const todaysAppointments = appointments
+    .filter((a) => new Date(a.schedule.scheduledAt).toDateString() === todayKey)
+    .sort((a, b) => a.queueNumber - b.queueNumber);
+  const queueAppointments = [...appointments].sort((a, b) => a.queueNumber - b.queueNumber);
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="card p-4 sm:p-5"><div className="text-xs text-slate-500">My Sessions</div><div className="mt-1 text-2xl font-bold sm:text-3xl">{schedules.length}</div></div>
-        <div className="card p-4 sm:p-5"><div className="text-xs text-slate-500">Upcoming Bookings</div><div className="mt-1 text-2xl font-bold sm:text-3xl">{appointments.length}</div></div>
-        <div className="card p-4 sm:p-5"><div className="text-xs text-slate-500">Assigned Patients</div><div className="mt-1 text-2xl font-bold sm:text-3xl">{patients.length}</div></div>
+        <div className="card p-4 sm:p-5">
+          <div className="text-xs text-slate-500">{isSolo ? "Today's Appointments" : "My Sessions"}</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">{isSolo ? todaysAppointments.length : schedules.length}</div>
+        </div>
+        <div className="card p-4 sm:p-5">
+          <div className="text-xs text-slate-500">{isSolo ? "Active Queue" : "Upcoming Bookings"}</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">{appointments.length}</div>
+        </div>
+        <div className="card p-4 sm:p-5">
+          <div className="text-xs text-slate-500">{isSolo ? "Clinic Patients" : "Assigned Patients"}</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">{patients.length}</div>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <form onSubmit={createSession} className="card space-y-3.5 p-5">
-          <h2 className="text-sm font-semibold sm:text-base">Open New Session</h2>
+          <h2 className="text-sm font-semibold sm:text-base">
+            {isSolo ? "Clinic Sessions & Timing" : "Open New Session"}
+          </h2>
           {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
-          <input required placeholder="Clinic title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input required placeholder={isSolo ? "Session label (e.g., Morning Clinic)" : "Clinic title"} className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
           <input required type="datetime-local" className="input" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
           <input required type="number" inputMode="numeric" min={1} max={100} className="input" value={maxPatients} onChange={(e) => setMaxPatients(e.target.value)} />
           <button type="submit" className="btn-primary w-full">Publish Session</button>
         </form>
 
         <div className="card overflow-hidden lg:col-span-2">
-          <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">My Scheduled Sessions</div>
+          <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+            {isSolo ? "Clinic Timing Schedule" : "My Scheduled Sessions"}
+          </div>
           <div className="divide-y divide-slate-100 md:hidden">
             {schedules.map((s) => (
               <div key={s.id} className="flex flex-col gap-3 p-4">
@@ -122,9 +150,11 @@ export function DoctorDashboard({ csrfToken, doctorId }: { csrfToken: string; do
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card overflow-hidden">
-          <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">My Appointments</div>
+          <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+            {isSolo ? "Appointment Queue" : "My Appointments"}
+          </div>
           <div className="divide-y divide-slate-100 md:hidden">
-            {appointments.map((a) => (
+            {queueAppointments.map((a) => (
               <div key={a.id} className="flex flex-col gap-3 p-4">
                 <div>
                   <div className="text-sm font-semibold text-slate-900">#{a.queueNumber} · {a.patient.fullName}</div>
@@ -137,12 +167,12 @@ export function DoctorDashboard({ csrfToken, doctorId }: { csrfToken: string; do
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs text-slate-600">
-                <tr><th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Patient</th><th className="px-4 py-2.5">Session</th><th className="px-4 py-2.5 text-right">Action</th></tr>
+                <tr><th className="px-4 py-2.5">Queue</th><th className="px-4 py-2.5">Patient</th><th className="px-4 py-2.5">Session</th><th className="px-4 py-2.5 text-right">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {appointments.map((a) => (
+                {queueAppointments.map((a) => (
                   <tr key={a.id}>
-                    <td className="px-4 py-3 font-mono text-xs">{a.queueNumber}</td>
+                    <td className="px-4 py-3 font-mono text-xs">#{a.queueNumber}</td>
                     <td className="px-4 py-3 font-medium">{a.patient.fullName}</td>
                     <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.title}</td>
                     <td className="px-4 py-3 text-right"><button onClick={() => cancelAppt(a.id)} className="btn-danger">Cancel</button></td>
@@ -155,7 +185,7 @@ export function DoctorDashboard({ csrfToken, doctorId }: { csrfToken: string; do
 
         <div className="card overflow-hidden">
           <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
-            My Patients <span className="ml-1 text-xs font-normal text-slate-500">(least-privilege, masked)</span>
+            {isSolo ? "Patient List" : "My Patients"} <span className="ml-1 text-xs font-normal text-slate-500">(masked)</span>
           </div>
           <div className="divide-y divide-slate-100 md:hidden">
             {patients.map((p) => (

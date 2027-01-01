@@ -5,9 +5,13 @@ import { decryptPii, encryptPii } from "@/lib/crypto";
 import { maskAddress, maskEmail, maskNic, maskPhone } from "@/lib/privacy";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { updatePatientProfileSchema } from "@/lib/validation";
+import { isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR", "PATIENT"] : ["ADMIN", "DOCTOR", "PATIENT"]
+  );
   if (error) return error;
 
   const isSelf = session.role === "PATIENT" && session.patientId === params.id;

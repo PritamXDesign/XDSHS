@@ -75,6 +75,55 @@ async function main() {
     });
   }
 
+  const edition = process.env.EDITION?.trim().toLowerCase() === "solo" ? "solo" : "hospital";
+
+  if (edition === "solo") {
+    const email = process.env.SOLO_DOCTOR_EMAIL?.trim().toLowerCase();
+    const password = process.env.SOLO_DOCTOR_PASSWORD;
+    const fullName = process.env.SOLO_DOCTOR_NAME?.trim();
+    const nic = process.env.SOLO_DOCTOR_NIC?.trim();
+    const phone = process.env.SOLO_DOCTOR_PHONE?.trim();
+
+    if (!email || !password || !fullName) {
+      console.log(
+        "Solo mode: skipping doctor creation. Set SOLO_DOCTOR_EMAIL, SOLO_DOCTOR_PASSWORD, and SOLO_DOCTOR_NAME (no defaults exist)."
+      );
+      return;
+    }
+
+    passwordSchema.parse(password);
+
+    const existingDoctorCount = await prisma.doctorProfile.count();
+    const existingByEmail = await prisma.user.findUnique({ where: { email } });
+
+    if (existingDoctorCount > 0 && !existingByEmail) {
+      console.log("Solo mode: a doctor account already exists; refusing to create a second doctor.");
+      return;
+    }
+
+    await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: {
+        email,
+        passwordHash: await hashPassword(password),
+        role: "DOCTOR",
+        doctorProfile: {
+          create: {
+            fullName,
+            specialtyId: 18, // General Practice default FK (hidden in solo UI)
+            nicEncrypted: nic ? encryptPii(nic) : null,
+            nicBlindIndex: nic ? computeBlindIndex(nic) : null,
+            phoneEncrypted: phone ? encryptPii(phone) : null,
+          },
+        },
+      },
+    });
+
+    console.log(`Solo edition seed completed for doctor: ${email}`);
+    return;
+  }
+
   // Never create demo accounts in production.
   if (process.env.NODE_ENV === "production") {
     console.log("Refusing to create demo accounts when NODE_ENV=production.");

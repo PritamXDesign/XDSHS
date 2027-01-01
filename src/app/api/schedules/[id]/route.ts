@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
 import { logAudit, truncateIp } from "@/lib/audit";
+import { isSoloEdition } from "@/lib/edition";
 
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR"], {
-    checkCsrf: true,
-  });
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR"] : ["ADMIN", "DOCTOR"],
+    { checkCsrf: true }
+  );
   if (error) return error;
 
   const schedule = await prisma.schedule.findUnique({ where: { id: params.id } });

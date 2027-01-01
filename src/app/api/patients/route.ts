@@ -4,9 +4,13 @@ import { requireApiRole } from "@/lib/auth";
 import { decryptPii } from "@/lib/crypto";
 import { maskAddress, maskEmail, maskNic, maskPhone } from "@/lib/privacy";
 import { logAudit, truncateIp } from "@/lib/audit";
+import { isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR"]);
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR"] : ["ADMIN", "DOCTOR"]
+  );
   if (error) return error;
 
   // Least-privilege: Doctors can ONLY see patients who booked a session with THEM.

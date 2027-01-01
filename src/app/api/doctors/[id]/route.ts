@@ -4,9 +4,13 @@ import { requireApiRole } from "@/lib/auth";
 import { computeBlindIndex, decryptPii, encryptPii } from "@/lib/crypto";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { updateDoctorProfileSchema } from "@/lib/validation";
+import { blockInSoloMode, isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR"]);
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR"] : ["ADMIN", "DOCTOR"]
+  );
   if (error) return error;
 
   if (session.role === "DOCTOR" && session.doctorId !== params.id) {
@@ -55,9 +59,11 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR"], {
-    checkCsrf: true,
-  });
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR"] : ["ADMIN", "DOCTOR"],
+    { checkCsrf: true }
+  );
   if (error) return error;
 
   if (session.role === "DOCTOR" && session.doctorId !== params.id) {
@@ -79,7 +85,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const data: Record<string, unknown> = { fullName: parsed.data.fullName };
-  if (parsed.data.specialtyId !== undefined) data.specialtyId = parsed.data.specialtyId;
+  if (!isSoloEdition() && parsed.data.specialtyId !== undefined) {
+    data.specialtyId = parsed.data.specialtyId;
+  }
   if (parsed.data.phone !== undefined) data.phoneEncrypted = encryptPii(parsed.data.phone);
   if (parsed.data.nic !== undefined) {
     data.nicEncrypted = encryptPii(parsed.data.nic);
@@ -106,6 +114,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  const soloBlock = blockInSoloMode();
+  if (soloBlock) return soloBlock;
+
   const { session, error } = await requireApiRole(req, ["ADMIN"], { checkCsrf: true });
   if (error) return error;
 

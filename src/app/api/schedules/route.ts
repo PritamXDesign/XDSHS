@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { createScheduleSchema } from "@/lib/validation";
+import { isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request) {
   const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
@@ -47,9 +48,11 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR"], {
-    checkCsrf: true,
-  });
+  const { session, error } = await requireApiRole(
+    req,
+    isSoloEdition() ? ["DOCTOR"] : ["ADMIN", "DOCTOR"],
+    { checkCsrf: true }
+  );
   if (error) return error;
 
   const body = await req.json().catch(() => null);

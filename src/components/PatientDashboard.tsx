@@ -29,7 +29,16 @@ interface Profile {
   dob: string;
 }
 
-export function PatientDashboard({ csrfToken, patientId }: { csrfToken: string; patientId: string }) {
+export function PatientDashboard({
+  csrfToken,
+  patientId,
+  edition = "hospital",
+}: {
+  csrfToken: string;
+  patientId: string;
+  edition?: "hospital" | "solo";
+}) {
+  const isSolo = edition === "solo";
   const router = useRouter();
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -112,7 +121,9 @@ export function PatientDashboard({ csrfToken, patientId }: { csrfToken: string; 
               <div key={s.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">{s.title}</div>
-                  <div className="text-xs text-slate-600">{s.doctor.fullName} · {s.doctor.specialty.name}</div>
+                  {!isSolo && (
+                    <div className="text-xs text-slate-600">{s.doctor.fullName} · {s.doctor.specialty.name}</div>
+                  )}
                   <div className="mt-0.5 text-xs text-slate-500">{new Date(s.scheduledAt).toLocaleString()} · {s.seatsLeft} seats left</div>
                 </div>
                 <button disabled={s.seatsLeft <= 0} onClick={() => book(s.id)} className="btn-primary w-full shrink-0 sm:w-auto">
@@ -131,7 +142,9 @@ export function PatientDashboard({ csrfToken, patientId }: { csrfToken: string; 
               <div key={a.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">Queue #{a.queueNumber} · {a.schedule.title}</div>
-                  <div className="text-xs text-slate-600">{a.schedule.doctor.fullName} · {new Date(a.schedule.scheduledAt).toLocaleString()}</div>
+                  <div className="text-xs text-slate-600">
+                    {isSolo ? "" : `${a.schedule.doctor.fullName} · `}{new Date(a.schedule.scheduledAt).toLocaleString()}
+                  </div>
                 </div>
                 <button onClick={() => cancel(a.id)} className="btn-danger w-full shrink-0 sm:w-auto">Cancel</button>
               </div>

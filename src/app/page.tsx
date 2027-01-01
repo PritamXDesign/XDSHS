@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { CalendarCheck, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
+import { CalendarCheck, Clock, FileLock2, LockKeyhole, ShieldCheck, Stethoscope, UserCheck } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { getClinicConfig, isSoloEdition } from "@/lib/edition";
+
+export const dynamic = "force-dynamic";
 
 const PILLARS = [
   {
@@ -24,7 +28,75 @@ const PILLARS = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const solo = isSoloEdition();
+
+  if (solo) {
+    const clinic = getClinicConfig();
+    const doctor = await prisma.doctorProfile.findFirst({
+      orderBy: { createdAt: "asc" },
+      select: { fullName: true },
+    });
+
+    return (
+      <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-white via-slate-50 to-slate-100">
+        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+            <Link href="/" className="flex min-h-[44px] items-center gap-2 font-semibold text-slate-900">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <Stethoscope className="h-5 w-5" />
+              </span>
+              <span className="text-base sm:text-lg">{clinic.clinicName}</span>
+            </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link href="/login" className="btn-secondary px-3.5 sm:px-4">
+                Sign in
+              </Link>
+              <Link href="/signup" className="btn-primary px-3.5 sm:px-4">
+                Book Visit
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-blue-700">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            Smart Health Solution
+          </span>
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            {clinic.clinicName}
+          </h1>
+          <p className="mt-3 text-lg font-medium text-blue-600 sm:text-xl">
+            {doctor ? doctor.fullName : "Clinic Physician"}
+          </p>
+          <p className="mx-auto mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 shadow-sm">
+            <Clock className="h-4 w-4 text-blue-600" />
+            {clinic.clinicHours}
+          </p>
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Book your appointment directly with the doctor. Your personal details are encrypted and kept private.
+          </p>
+          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <Link href="/login" className="btn-primary w-full px-7 py-3 text-base sm:w-auto sm:text-sm">
+              Book Appointment
+            </Link>
+            <Link href="/signup" className="btn-secondary w-full px-7 py-3 text-base sm:w-auto sm:text-sm">
+              New Patient Signup
+            </Link>
+          </div>
+        </main>
+
+        <footer className="border-t border-slate-200 bg-white py-6">
+          <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+            <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
+            <span>Smart Health Solution</span>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-white via-slate-50 to-slate-100">
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
