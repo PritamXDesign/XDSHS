@@ -129,7 +129,8 @@ export async function POST(req: Request) {
   const res = NextResponse.json({
     role: user.role,
     csrfToken,
-    redirectTo: roleHomePath(user.role as Role),
+    mustChangePassword: user.mustChangePassword,
+    redirectTo: user.mustChangePassword ? "/change-password" : roleHomePath(user.role as Role),
   });
   attachSessionCookie(res, rawToken, expiresAt);
   return res;

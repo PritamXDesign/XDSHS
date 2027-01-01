@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ReceptionistPanel } from "./ReceptionistPanel";
+import { ResetPasswordButton } from "./ResetPasswordButton";
 
 interface Schedule {
   id: string;
@@ -18,6 +20,7 @@ interface Appointment {
 }
 interface Patient {
   id: string;
+  userId: string;
   fullName: string;
   emailMasked: string;
   phoneMasked: string;
@@ -264,14 +267,25 @@ export function DoctorDashboard({
                   <div className="text-sm font-semibold text-slate-900">{p.fullName}</div>
                   <div className="font-mono text-xs text-slate-500">{p.emailMasked} · {p.phoneMasked}</div>
                 </div>
-                <Link href={`/patients/${p.id}`} className="btn-secondary min-h-[40px] py-1.5 text-xs">
-                  Timeline ({p.appointmentCount})
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/patients/${p.id}`} className="btn-secondary min-h-[40px] py-1.5 text-xs">
+                    Timeline ({p.appointmentCount})
+                  </Link>
+                  {isSolo && (
+                    <ResetPasswordButton userId={p.userId} userName={p.fullName} csrfToken={csrfToken} />
+                  )}
+                </div>
               </div>
             ))}
           </div>
         </div>
       </div>
+
+      {isSolo && (
+        <div className="pt-2">
+          <ReceptionistPanel csrfToken={csrfToken} />
+        </div>
+      )}
 
       {rxAppt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">

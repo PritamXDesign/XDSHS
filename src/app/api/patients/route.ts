@@ -52,6 +52,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     patients: patients.map((p) => ({
       id: p.id,
+      userId: p.userId,
       fullName: p.fullName,
       emailMasked: maskEmail(p.user.email),
       nicMasked: maskNic(decryptPii(p.nicEncrypted)),

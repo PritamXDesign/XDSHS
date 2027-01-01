@@ -110,8 +110,10 @@ npm run dev
 
 ### Security & Known Limitations
 - **Auth & PII protection:** `scrypt` password hashing, SHA-256 hashed DB sessions (`HttpOnly`, `SameSite=Lax`, `Secure` in prod), CSRF (`x-csrf-token` + Same-Origin), AES-256-GCM encryption for PII & clinical fields, HMAC-SHA256 blind indexes, Zod validation, hardened HTTP headers.
-- **Pending:** Password reset / forgot password flow and email verification.
-- **Pending:** Admin UI form to create `RECEPTIONIST` accounts.
+- **Change own password (`/change-password`):** Available in every portal (Admin, Doctor, Receptionist, Patient). Verifies current password via `scrypt`, enforces 10+ chars (upper, lower, number, symbol), revokes all other sessions while keeping the current session, and logs an audit entry.
+- **Password reset & forced change on next login:** In `EDITION=hospital`, **Admin** can reset passwords for Doctors, Receptionists, or Patients. In `EDITION=solo`, **Doctor** can reset passwords for Receptionists or Patients. Receptionists and Patients can never reset others' passwords. Resetting generates a strong temporary password (shown once to copy), revokes all existing sessions, logs actor/target/time (never the password), and forces the user to change their password at `/change-password` before accessing any portal.
+- **Receptionist account creation:** Admin (hospital edition) and Doctor (solo edition) can create `RECEPTIONIST` accounts with a temporary password (auto-generated or entered) and forced password change on first login.
+- **Pending:** Email verification.
 - **Single-instance rate limiting:** `src/lib/rate-limit.ts` uses an in-memory `Map`; use Redis/Upstash for multi-instance production deployments.
 - **Application-layer audit immutability:** `AuditLog` is append-only in app code (`create()` only); revoke `UPDATE`/`DELETE` on `"AuditLog"` for the app DB role or add a PostgreSQL trigger in production.
 

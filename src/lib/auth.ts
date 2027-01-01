@@ -20,6 +20,7 @@ export interface SessionContext {
   receptionistId: string | null;
   patientId: string | null;
   displayName: string;
+  mustChangePassword: boolean;
 }
 
 function isCookieSecure(): boolean {
@@ -124,19 +125,26 @@ export async function getSession(): Promise<SessionContext | null> {
     receptionistId: session.user.receptionistProfile?.id ?? null,
     patientId: session.user.patientProfile?.id ?? null,
     displayName,
+    mustChangePassword: session.user.mustChangePassword,
   };
 }
 
 /**
  * Server Component guard: redirects unauthenticated or unauthorized users.
  */
-export async function requirePageRole(allowedRoles: Role[]): Promise<SessionContext> {
+export async function requirePageRole(
+  allowedRoles: Role[],
+  options: { allowPasswordChangeRequired?: boolean } = {}
+): Promise<SessionContext> {
   const session = await getSession();
   if (!session) {
     redirect("/login");
   }
   if (!allowedRoles.includes(session.role)) {
     redirect(roleHomePath(session.role));
+  }
+  if (session.mustChangePassword && !options.allowPasswordChangeRequired) {
+    redirect("/change-password");
   }
   return session;
 }

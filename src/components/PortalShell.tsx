@@ -71,9 +71,15 @@ export function PortalShell({
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span className="hidden max-w-[180px] truncate text-sm text-slate-600 sm:inline">
+            <span className="hidden max-w-[160px] truncate text-sm text-slate-600 lg:inline">
               {displayName}
             </span>
+            <Link
+              href="/change-password"
+              className="btn-secondary px-3 py-2 text-xs sm:px-3.5 sm:text-sm"
+            >
+              Change password
+            </Link>
             <button
               onClick={handleLogout}
               disabled={signingOut}

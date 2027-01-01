@@ -30,6 +30,7 @@ export async function GET(req: Request) {
     const isSelf = session.doctorId === d.id;
     return {
       id: d.id,
+      userId: d.userId,
       fullName: d.fullName,
       specialty: d.specialty,
       scheduleCount: d._count.schedules,

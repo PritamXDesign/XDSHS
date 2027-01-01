@@ -66,3 +66,36 @@ export async function verifyPassword(password: string, storedHash: string): Prom
 
   return crypto.timingSafeEqual(derived, expected);
 }
+
+/**
+ * Generates a cryptographically strong temporary password (16 chars)
+ * guaranteed to include uppercase, lowercase, number, and symbol.
+ */
+export function generateTempPassword(): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*-_";
+  const all = upper + lower + digits + symbols;
+
+  const chars = [
+    upper[crypto.randomInt(upper.length)]!,
+    lower[crypto.randomInt(lower.length)]!,
+    digits[crypto.randomInt(digits.length)]!,
+    symbols[crypto.randomInt(symbols.length)]!,
+  ];
+
+  for (let i = 4; i < 16; i += 1) {
+    chars.push(all[crypto.randomInt(all.length)]!);
+  }
+
+  // Fisher-Yates shuffle
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    const tmp = chars[i]!;
+    chars[i] = chars[j]!;
+    chars[j] = tmp;
+  }
+
+  return chars.join("");
+}

@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Calendar, ClipboardList, ShieldAlert, Stethoscope, Trash2, Users } from "lucide-react";
+import { ResetPasswordButton } from "./ResetPasswordButton";
+import { ReceptionistPanel } from "./ReceptionistPanel";
 
 interface Specialty { id: number; name: string; }
 interface Doctor {
   id: string;
+  userId: string;
   fullName: string;
   specialty: Specialty;
   email?: string;
@@ -31,6 +34,7 @@ interface Appointment {
 }
 interface Patient {
   id: string;
+  userId: string;
   fullName: string;
   emailMasked: string;
   nicMasked: string;
@@ -47,7 +51,7 @@ interface AuditLog {
   createdAt: string;
 }
 
-type Tab = "doctors" | "schedules" | "appointments" | "patients" | "audit";
+type Tab = "doctors" | "receptionists" | "schedules" | "appointments" | "patients" | "audit";
 
 export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
   const [tab, setTab] = useState<Tab>("doctors");
@@ -137,6 +141,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: "doctors", label: `Doctors (${doctors.length})`, icon: Stethoscope },
+    { id: "receptionists", label: "Receptionists", icon: Users },
     { id: "schedules", label: `Sessions (${schedules.length})`, icon: Calendar },
     { id: "appointments", label: `Appointments (${appointments.length})`, icon: ClipboardList },
     { id: "patients", label: `Patients (${patients.length})`, icon: Users },
@@ -199,7 +204,10 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <div className="mt-1 text-xs font-medium text-blue-700">{d.specialty.name}</div>
                     <div className="mt-1 font-mono text-xs text-slate-500">{d.nicMasked} · {d.phoneMasked}</div>
                   </div>
-                  <button onClick={() => deleteDoctor(d.id)} className="btn-danger w-full"><Trash2 className="h-3.5 w-3.5" />Remove Doctor</button>
+                  <div className="flex flex-wrap gap-2">
+                    <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />
+                    <button onClick={() => deleteDoctor(d.id)} className="btn-danger flex-1"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -221,7 +229,10 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                       <td className="px-4 py-3 text-xs text-slate-600">{d.specialty.name}</td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-500">{d.nicMasked}<br />{d.phoneMasked}</td>
                       <td className="px-4 py-3 text-right">
-                        <button onClick={() => deleteDoctor(d.id)} className="btn-danger"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />
+                          <button onClick={() => deleteDoctor(d.id)} className="btn-danger"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -231,6 +242,8 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
           </div>
         </div>
       )}
+
+      {tab === "receptionists" && <ReceptionistPanel csrfToken={csrfToken} />}
 
       {tab === "schedules" && (
         <div className="grid gap-5 lg:grid-cols-3">
@@ -329,13 +342,16 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                 </div>
                 <div className="font-mono text-xs text-slate-600">{p.emailMasked}</div>
                 <div className="font-mono text-xs text-slate-500">ID: {p.nicMasked} · {p.phoneMasked}</div>
+                <div className="pt-2">
+                  <ResetPasswordButton userId={p.userId} userName={p.fullName} csrfToken={csrfToken} />
+                </div>
               </div>
             ))}
           </div>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
-                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email (masked)</th><th className="px-4 py-3">ID (masked)</th><th className="px-4 py-3">Phone (masked)</th><th className="px-4 py-3">Visits</th></tr>
+                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email (masked)</th><th className="px-4 py-3">ID (masked)</th><th className="px-4 py-3">Phone (masked)</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3 text-right">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {patients.map((p) => (
@@ -345,6 +361,9 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.nicMasked}</td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.phoneMasked}</td>
                     <td className="px-4 py-3 text-xs">{p.appointmentCount}</td>
+                    <td className="px-4 py-3 text-right">
+                      <ResetPasswordButton userId={p.userId} userName={p.fullName} csrfToken={csrfToken} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

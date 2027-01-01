@@ -122,3 +122,25 @@ export const updateBillSchema = z.object({
   action: z.enum(["UPDATE", "CANCEL"]).optional().default("UPDATE"),
   cancelReason: z.string().trim().max(240).optional(),
 });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required.").max(128),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your new password.").max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirmation do not match.",
+    path: ["confirmPassword"],
+  });
+
+export const resetPasswordSchema = z.object({
+  temporaryPassword: passwordSchema.optional(),
+});
+
+export const createReceptionistSchema = z.object({
+  email: emailSchema,
+  fullName: z.string().trim().min(2, "Full name is required.").max(120),
+  phone: z.string().trim().min(7).max(24).optional().or(z.literal("")),
+  temporaryPassword: passwordSchema.optional(),
+});
