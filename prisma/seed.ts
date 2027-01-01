@@ -91,20 +91,18 @@ async function main() {
       return;
     }
 
-    passwordSchema.parse(password);
-
     const existingDoctorCount = await prisma.doctorProfile.count();
     const existingByEmail = await prisma.user.findUnique({ where: { email } });
 
-    if (existingDoctorCount > 0 && !existingByEmail) {
-      console.log("Solo mode: a doctor account already exists; refusing to create a second doctor.");
+    if (existingDoctorCount > 0 || existingByEmail) {
+      console.log("Solo mode: doctor account already exists; skipping (no data overwritten).");
       return;
     }
 
-    await prisma.user.upsert({
-      where: { email },
-      update: {},
-      create: {
+    passwordSchema.parse(password);
+
+    await prisma.user.create({
+      data: {
         email,
         passwordHash: await hashPassword(password),
         role: "DOCTOR",

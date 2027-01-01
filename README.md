@@ -46,14 +46,23 @@ Required environment variables on Vercel:
 | `ADMIN_EMAIL` | First admin login email (for initial seed) |
 | `ADMIN_PASSWORD` | Strong 10+ char password (for initial seed; no default) |
 
-### Safe One-Time Production Database Setup
-Run once against each project's PostgreSQL `DATABASE_URL` (never runs destructive reset):
+### Automatic Deployment on Vercel (`vercel-build`)
+Both **`xdshs-solo`** and **`xdshs-hospital`** use the same repository with automatic database setup on every push to `main`. Vercel runs `"vercel-build"` automatically:
+```bash
+prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts && next build
+```
+- **Non-destructive:** never uses `--force-reset` or `--accept-data-loss`.
+- **Idempotent:** safely creates missing tables and the 56 specialties on every deploy; never overwrites existing users, passwords, or patient data.
+- **First account bootstrap:**
+  - In **`xdshs-hospital`** (`EDITION=hospital`), creates the first `ADMIN` from `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` **only if no `ADMIN` exists**. Never creates demo accounts in production.
+  - In **`xdshs-solo`** (`EDITION=solo`), creates the single `DOCTOR` from `SOLO_DOCTOR_NAME`, `SOLO_DOCTOR_EMAIL`, `SOLO_DOCTOR_PASSWORD` **only if no doctor exists**.
+- **Prisma Postgres env vars:** Vercel sets `DATABASE_URL`, `DATABASE_URL_POOLED`, and `POSTGRES_URL` automatically when you connect a Prisma Postgres database to each project.
+
+### Manual Production Setup (Optional)
+If running outside Vercel:
 ```bash
 npm run db:setup:prod
 ```
-This runs: `prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts`.
-- In `EDITION=hospital`, it seeds the 56 specialties, creates the **first `ADMIN`** only if none exists (using `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD`), and skips all demo accounts when `NODE_ENV=production`.
-- In `EDITION=solo`, it seeds the 56 specialties (FK target) and creates **only the single doctor** from `SOLO_DOCTOR_*` env vars.
 
 ---
 
