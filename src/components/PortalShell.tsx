@@ -74,10 +74,10 @@ export function PortalShell({
               {displayName}
             </span>
             <Link
-              href="/change-password"
+              href="/settings"
               className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-current/25 bg-white/10 px-3 py-2 text-xs font-medium transition hover:bg-white/20 sm:px-3.5 sm:text-sm"
             >
-              Change password
+              Settings
             </Link>
             <button
               onClick={handleLogout}

@@ -149,3 +149,8 @@ export const createReceptionistSchema = z.object({
   phone: z.string().trim().min(7).max(24).optional().or(z.literal("")),
   temporaryPassword: passwordSchema.optional(),
 });
+
+export const changeEmailSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, "Current password is required.").max(128),
+});

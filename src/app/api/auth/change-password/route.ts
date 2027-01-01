@@ -6,6 +6,9 @@ import { logAudit, truncateIp } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { changePasswordSchema } from "@/lib/validation";
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+
 export async function POST(req: Request) {
   const { session, error } = await requireApiRole(
     req,
@@ -14,7 +17,10 @@ export async function POST(req: Request) {
   );
   if (error) return error;
 
-  const rate = checkRateLimit(`change-pw:${session.userId}`, 10, 15 * 60 * 1000);
+  const ipPrefix = truncateIp(
+    req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")
+  );
+  const rate = checkRateLimit(`change-pw:${session.userId}:${ipPrefix ?? "local"}`, 10, 15 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many password change attempts. Please wait and try again." },
@@ -33,18 +39,34 @@ export async function POST(req: Request) {
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, role: true, passwordHash: true },
+    select: {
+      id: true,
+      role: true,
+      passwordHash: true,
+      failedLoginAttempts: true,
+      lockedUntil: true,
+    },
   });
   if (!user) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
   }
 
-  const ipPrefix = truncateIp(
-    req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")
-  );
+  if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+    return NextResponse.json(
+      { error: "Account temporarily locked due to repeated failed attempts. Try again later." },
+      { status: 423 }
+    );
+  }
 
   const valid = await verifyPassword(parsed.data.currentPassword, user.passwordHash);
   if (!valid) {
+    const attempts = user.failedLoginAttempts + 1;
+    const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + LOCKOUT_MS) : null;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: attempts, lockedUntil },
+    });
+
     await logAudit({
       actorUserId: session.userId,
       actorRole: session.role,
@@ -52,7 +74,7 @@ export async function POST(req: Request) {
       resourceType: "USER",
       resourceId: session.userId,
       outcome: "DENIED",
-      metadata: { reason: "wrong_current_password" },
+      metadata: { attempts, locked: Boolean(lockedUntil) },
       ipPrefix,
     });
     return NextResponse.json({ error: "Current password is incorrect." }, { status: 401 });
@@ -63,7 +85,12 @@ export async function POST(req: Request) {
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: session.userId },
-      data: { passwordHash: newHash, mustChangePassword: false },
+      data: {
+        passwordHash: newHash,
+        mustChangePassword: false,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
     });
     // Revoke all other sessions while preserving the current session.
     await tx.session.deleteMany({
@@ -77,7 +104,7 @@ export async function POST(req: Request) {
   await logAudit({
     actorUserId: session.userId,
     actorRole: session.role,
-    action: "AUTH_PASSWORD_CHANGED",
+    action: "PASSWORD_CHANGED",
     resourceType: "USER",
     resourceId: session.userId,
     outcome: "SUCCESS",
