@@ -14,13 +14,14 @@
   },
   "private": false,
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "rm -f prisma/dev.db prisma/dev.db-journal && prisma db push && tsx prisma/seed.ts",
+    "db:setup:prod": "prisma generate && prisma db push --skip-generate && tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

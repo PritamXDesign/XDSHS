@@ -124,9 +124,31 @@ async function main() {
     return;
   }
 
+  // First-admin bootstrap (hospital edition): creates ONLY if no ADMIN exists.
+  const firstAdminName = process.env.ADMIN_NAME?.trim();
+  const firstAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const firstAdminPassword = process.env.ADMIN_PASSWORD;
+
+  const existingAdminCount = await prisma.user.count({ where: { role: "ADMIN" } });
+  if (existingAdminCount === 0 && firstAdminName && firstAdminEmail && firstAdminPassword) {
+    passwordSchema.parse(firstAdminPassword);
+    await prisma.user.create({
+      data: {
+        email: firstAdminEmail,
+        passwordHash: await hashPassword(firstAdminPassword),
+        role: "ADMIN",
+      },
+    });
+    console.log(`Created initial admin account for ${firstAdminName} (${firstAdminEmail}).`);
+  } else if (existingAdminCount === 0 && process.env.NODE_ENV === "production") {
+    console.log(
+      "No ADMIN exists. Set ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD (strong password, no defaults) to create the first admin."
+    );
+  }
+
   // Never create demo accounts in production.
   if (process.env.NODE_ENV === "production") {
-    console.log("Refusing to create demo accounts when NODE_ENV=production.");
+    console.log("Skipping demo accounts (NODE_ENV=production).");
     return;
   }
 
