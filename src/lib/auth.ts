@@ -5,7 +5,7 @@ import { prisma } from "./prisma";
 import { generateOpaqueToken, sha256Hex, timingSafeEqualString } from "./crypto";
 import { truncateIp } from "./audit";
 
-export type Role = "ADMIN" | "DOCTOR" | "PATIENT";
+export type Role = "ADMIN" | "DOCTOR" | "RECEPTIONIST" | "PATIENT";
 
 export const SESSION_COOKIE_NAME = "xdshs_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
@@ -17,6 +17,7 @@ export interface SessionContext {
   role: Role;
   csrfToken: string;
   doctorId: string | null;
+  receptionistId: string | null;
   patientId: string | null;
   displayName: string;
 }
@@ -93,6 +94,7 @@ export async function getSession(): Promise<SessionContext | null> {
       user: {
         include: {
           doctorProfile: { select: { id: true, fullName: true } },
+          receptionistProfile: { select: { id: true, fullName: true } },
           patientProfile: { select: { id: true, fullName: true } },
         },
       },
@@ -108,8 +110,9 @@ export async function getSession(): Promise<SessionContext | null> {
   const role = session.user.role as Role;
   const displayName =
     session.user.doctorProfile?.fullName ??
+    session.user.receptionistProfile?.fullName ??
     session.user.patientProfile?.fullName ??
-    (role === "ADMIN" ? "System Administrator" : "User");
+    (role === "ADMIN" ? "System Administrator" : role === "RECEPTIONIST" ? "Receptionist" : "User");
 
   return {
     sessionId: session.id,
@@ -118,6 +121,7 @@ export async function getSession(): Promise<SessionContext | null> {
     role,
     csrfToken: session.csrfToken,
     doctorId: session.user.doctorProfile?.id ?? null,
+    receptionistId: session.user.receptionistProfile?.id ?? null,
     patientId: session.user.patientProfile?.id ?? null,
     displayName,
   };
@@ -143,6 +147,8 @@ export function roleHomePath(role: Role): string {
       return "/admin";
     case "DOCTOR":
       return "/doctor";
+    case "RECEPTIONIST":
+      return "/reception";
     case "PATIENT":
       return "/patient";
   }

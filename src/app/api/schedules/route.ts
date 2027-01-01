@@ -6,7 +6,7 @@ import { createScheduleSchema } from "@/lib/validation";
 import { isSoloEdition } from "@/lib/edition";
 
 export async function GET(req: Request) {
-  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
+  const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT"]);
   if (error) return error;
 
   const where =

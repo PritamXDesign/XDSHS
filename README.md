@@ -2,7 +2,7 @@
 
 **Clinic and hospital management, one system.**
 
-A privacy-first, touchscreen-friendly platform (**Smart Health Solution / XDSHS**) maintained by **XD Studio**. Ships **one codebase** with two server-enforced editions controlled by the `EDITION` environment variable (`hospital` by default, or `solo`). Built with **Next.js 14 (App Router, TypeScript)**, **Prisma**, **SQLite** (PostgreSQL-ready), **Tailwind CSS**, and **Zod**.
+A privacy-first, mobile-first, touchscreen-friendly platform (**Smart Health Solution / XDSHS**) maintained by **XD Studio**. Ships **one codebase** with two server-enforced editions controlled by `EDITION` (`hospital` default, or `solo`). Built with **Next.js 14 (App Router, TypeScript)**, **Prisma**, **SQLite** (PostgreSQL-ready), **Tailwind CSS**, and **Zod**.
 
 - **Brand / Maintainer:** XD Studio
 - **Short Name:** XDSHS
@@ -12,85 +12,86 @@ A privacy-first, touchscreen-friendly platform (**Smart Health Solution / XDSHS*
 
 ## Editions (`EDITION` env var)
 
-Both editions share the exact **same database schema** and **same security controls** (scrypt auth, HttpOnly DB sessions, AES-256-GCM field-level PII encryption, HMAC blind indexes, CSRF protection, strict RBAC, and audit logging). Edition checks are enforced on the **server and API routes**, not only hidden in the UI.
+Both editions share the exact **same database schema** and **same security controls**. Edition rules are enforced on the **server and API routes**, not only hidden in the UI.
 
 | Capability | `EDITION=hospital` *(default)* | `EDITION=solo` |
 | --- | --- | --- |
-| Admin portal (`/admin`) | Enabled | Disabled (`404`) |
-| Admin login | Enabled | Blocked (`403`) |
-| Doctor directory (`/api/doctors`) | Enabled | Blocked (`404`) |
-| Create / delete doctors | Enabled (Admin) | Blocked (`404`) |
+| Admin portal (`/admin`) & Admin login | Enabled | Disabled (`404` / `403`) |
+| Doctor directory & create/delete doctors | Enabled | Blocked (`404`) |
 | 56 Specialties API (`/api/specialties`) | Enabled | Blocked (`404`) |
 | Audit log viewer API (`/api/audit`) | Enabled (Admin) | Blocked (`404`) |
+| Receptionist role & walk-in queue (`/reception`) | Enabled | Enabled |
+| Prescriptions, templates & print/PDF | Enabled | Enabled |
+| Billing, payment modes & revenue reports (`/reports`) | Enabled | Enabled |
+| Patient timeline, follow-ups & WhatsApp links | Enabled | Enabled |
 | Landing page (`/`) | Multi-doctor platform landing | Single doctor, clinic name, hours, Book CTA |
-| Doctor portal (`/doctor`) | Sessions, bookings, masked patients | Today's appointments, queue, patient list, clinic sessions/timing |
-| Patient portal (`/patient`) | Browse doctors/specialties & book | Direct booking with the single doctor (no doctor choice step) |
-| Seed behavior | Refused in prod; requires `SEED_*` in dev | Creates only one doctor from `SOLO_DOCTOR_*` env vars (no defaults) |
+| Patient portal (`/patient`) | Choose doctor/specialty & book | Direct booking with the single doctor |
 
 ---
 
-## Architecture Overview
+## Roles & Access Control
 
-```mermaid
-flowchart LR
-    U[Browser / Touch Kiosk] -->|HTTPS + HttpOnly Cookie + x-csrf-token| N[Next.js App Router]
-    N --> E[Edition Guard: EDITION=hospital / solo]
-    E --> P[Portals: /admin, /doctor, /patient]
-    E --> A[REST API Routes + Zod Validation]
-    A --> R[RBAC + Rate Limit + CSRF Guards]
-    R --> C[Crypto Layer: scrypt / AES-256-GCM / HMAC]
-    R --> AU[Append-Only Audit Logger]
-    C --> DB[(Prisma DB: SQLite / PostgreSQL)]
-    AU --> DB
-```
+- **ADMIN** *(hospital only)* — Manages doctors, schedules, appointments, masked patient list, revenue reports, paid-bill edits/cancellations, and audit logs.
+- **DOCTOR** — Manages own sessions, appointments/queue, patients, prescriptions (encrypted diagnosis & notes), templates, repeat-last Rx, follow-ups, billing, and reports.
+- **RECEPTIONIST** — Fast phone-first walk-in registration & token issuance, unified live queue (`BOOKED` / `ARRIVED` / `IN_CONSULTATION` / `DONE` / `NO_SHOW`), patient search by phone/name/token, bill creation & payment recording. **Cannot** view prescriptions, diagnosis, medical notes, or audit logs, and **cannot** edit/cancel paid bills.
+- **PATIENT** — Online booking, own timeline, own prescriptions (print/PDF), own bills (print/PDF), encrypted profile management, and account erasure.
 
-### Security & Privacy Controls
-1. **Authentication, Sessions & CSRF** — Memory-hard `scrypt` password hashing (`N=16384`), revocable SHA-256 hashed DB sessions in `HttpOnly` / `SameSite=Lax` cookies, per-IP rate limiting, 5-attempt account lockout, and Same-Origin + `x-csrf-token` validation on mutations.
-2. **Field-Level PII Encryption (AES-256-GCM)** — `nic`, `phone`, `address`, and `dob` encrypted at rest with random 96-bit IVs and auth tags (`v1:<iv>:<tag>:<ciphertext>`), plus keyed HMAC-SHA256 blind indexes for uniqueness lookups.
-3. **Strict RBAC & Least Privilege** — Role-isolated routes and masked list views.
-4. **Append-Only Audit Logging** — Logs auth events, denied accesses, PII reads, mutations, and erasures with stripped secrets and truncated IP prefixes (`/24` / `/48`).
-5. **Hardened HTTP Headers** — CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, CORP, and HSTS.
+---
 
-### Security Status & Known Limitations
+## Phase 1 Features
+
+### Receptionist & Walk-In Queue (`/reception`)
+- Online bookings and walk-ins share one live queue with sequential token numbers per session.
+- Phone-first lookup uses HMAC-SHA256 blind indexes (`phoneBlindIndex`) so returning patients auto-fill without exposing plaintext phones in database indexes.
+
+### Prescriptions (`/doctor` → Write Rx, `/prescriptions/[id]/print`)
+- Diagnosis and notes encrypted at rest with **AES-256-GCM**.
+- Medicines with dose, frequency, duration, instructions, and follow-up date.
+- Favourite medicine templates and one-click **Repeat Last Rx**.
+- Printable / PDF-ready prescription layout with clinic name, doctor name, registration number, patient, token, and date.
+
+### Billing & Revenue Reports (`/reception`, `/bills/[id]/print`, `/reports`)
+- Itemized bills: consultation fee, treatment/procedure charges, discount, total, paid, and balance.
+- Payment modes: `CASH`, `UPI`, `CARD`, `ONLINE` with payment reference only (no card numbers or CVV stored).
+- Printable / PDF-ready receipt.
+- Daily collection report by payment mode & monthly revenue report.
+- Only **Admin** or **Doctor** can edit or cancel a paid bill (audit-logged).
+
+### Patient Timeline, Follow-Ups & WhatsApp Links (`/patients/[id]`)
+- Single timeline showing visits, tokens, appointments, bills, follow-up reminders, and (for Doctor/Patient only) prescriptions.
+- Setting a follow-up date on a prescription automatically creates a `FollowUpReminder`.
+- Generates **WhatsApp-ready messages and `wa.me` links** for booking confirmation, token number, prescription ready, and follow-up reminder. No automatic sending and no WhatsApp API key required.
+
+---
+
+## Security & Privacy Controls
+- **Auth & Sessions:** Memory-hard `scrypt` password hashing, revocable SHA-256 hashed DB sessions in `HttpOnly` / `SameSite=Lax` cookies, per-IP rate limiting, 5-attempt lockout, and Same-Origin + `x-csrf-token` validation on all mutations.
+- **Encryption at Rest:** AES-256-GCM for patient/staff PII (`nic`, `phone`, `address`, `dob`) and clinical data (`diagnosis`, `notes`), plus HMAC-SHA256 blind indexes for NIC and phone lookups.
+- **Validation & Headers:** Zod schemas on every API payload, plus CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, CORP, and HSTS.
+
+### Known Limitations
 - **Pending — Password reset / forgot password:** Not yet implemented.
 - **Pending — Email verification:** Not yet implemented.
-- **Single-instance rate limiting:** `src/lib/rate-limit.ts` stores counters in memory (`Map`), so limits apply per server instance only. Multi-instance production deployments should replace it with a shared atomic store (e.g., Redis / Upstash).
-- **Application-level audit immutability:** `AuditLog` is append-only in application code (`logAudit()` only calls `create()`), not yet enforced at the database layer. In production PostgreSQL, revoke `UPDATE` and `DELETE` on `"AuditLog"` for the application role or enforce immutability with a database trigger.
+- **Single-instance rate limiting:** `src/lib/rate-limit.ts` uses an in-memory `Map`. Multi-instance production deployments should switch to Redis/Upstash.
+- **Application-layer audit immutability:** `AuditLog` is append-only in app code (`create()` only). In production PostgreSQL, revoke `UPDATE`/`DELETE` on `"AuditLog"` for the app role or enforce via trigger.
 
 ---
 
-## Deploying Each Edition
+## Local Setup & Deployment
 
-### Hospital Edition (`EDITION=hospital`)
 ```bash
 cp .env.example .env
-# Set EDITION="hospital", DATABASE_URL (PostgreSQL recommended), COOKIE_SECURE="true",
-# and random 64-char hex ENCRYPTION_KEY, BLIND_INDEX_KEY, SESSION_SECRET.
+# Generate 64-char hex ENCRYPTION_KEY, BLIND_INDEX_KEY, and SESSION_SECRET.
+# For hospital edition: set EDITION="hospital" (default).
+# For solo edition: set EDITION="solo", CLINIC_NAME, CLINIC_HOURS, and SOLO_DOCTOR_* vars.
 npm install
 npm run db:push
-npm run build
-npm run start
-```
-For local development demo accounts only (refused when `NODE_ENV=production`), set `SEED_ADMIN_PASSWORD`, `SEED_DOCTOR_PASSWORD`, and `SEED_PATIENT_PASSWORD` in `.env` and run `npm run db:seed`.
-
-### Solo Clinic Edition (`EDITION=solo`)
-```bash
-cp .env.example .env
-# Set EDITION="solo", CLINIC_NAME, CLINIC_HOURS, DATABASE_URL, COOKIE_SECURE="true",
-# random 64-char hex encryption/session keys, and:
-#   SOLO_DOCTOR_NAME, SOLO_DOCTOR_EMAIL, SOLO_DOCTOR_PASSWORD
-#   (optional: SOLO_DOCTOR_NIC, SOLO_DOCTOR_PHONE)
-npm install
-npm run db:push
-npm run db:seed    # Creates ONLY the single doctor account (no defaults)
+npm run db:seed
 npm run build
 npm run start
 ```
 
----
-
-## Production Database (PostgreSQL)
-Change `provider = "sqlite"` to `provider = "postgresql"` in `prisma/schema.prisma`, set `DATABASE_URL` and `COOKIE_SECURE="true"`, configure strong random keys, and run `prisma db push` (or `prisma migrate deploy`).
+No hardcoded demo passwords exist in this repository. In `EDITION=hospital`, demo seeding is refused when `NODE_ENV=production` and requires explicit `SEED_ADMIN_PASSWORD`, `SEED_DOCTOR_PASSWORD`, and `SEED_PATIENT_PASSWORD` in local dev. In `EDITION=solo`, seeding creates only the single doctor account from `SOLO_DOCTOR_EMAIL`, `SOLO_DOCTOR_PASSWORD`, and `SOLO_DOCTOR_NAME`.
 
 ---
 

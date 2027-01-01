@@ -113,6 +113,13 @@ export function PatientDashboard({
       {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{message}</div>}
       {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium text-slate-700">Your Health Records</span>
+        <a href={`/patients/${patientId}`} className="btn-secondary min-h-[40px] py-1.5 text-xs">
+          View Full Timeline, Prescriptions &amp; Bills
+        </a>
+      </div>
+
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card overflow-hidden">
           <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">Available Sessions</div>

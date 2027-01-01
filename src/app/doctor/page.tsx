@@ -14,7 +14,10 @@ export default async function DoctorPage() {
       roleLabel={edition === "solo" ? "Clinic" : "Doctor"}
       displayName={session.displayName}
       csrfToken={session.csrfToken}
-      navItems={[{ label: edition === "solo" ? "My Clinic" : "Dashboard", href: "/doctor" }]}
+      navItems={[
+        { label: edition === "solo" ? "My Clinic" : "Dashboard", href: "/doctor" },
+        { label: "Reports", href: "/reports" },
+      ]}
     >
       <DoctorDashboard
         csrfToken={session.csrfToken}

@@ -1,0 +1,306 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Search, UserPlus } from "lucide-react";
+
+interface QueueItem {
+  id: string;
+  tokenNumber: number;
+  source: string;
+  status: string;
+  paymentStatus: string;
+  patient: { id: string; fullName: string; phoneMasked: string };
+  schedule: { id: string; title: string; scheduledAt: string; doctor: { fullName: string } };
+  bill: { id: string; totalAmount: number; paidAmount: number; balanceAmount: number; status: string } | null;
+}
+
+interface Schedule {
+  id: string;
+  title: string;
+  scheduledAt: string;
+  seatsLeft: number;
+  doctor: { fullName: string };
+}
+
+interface SearchHit {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  phoneMasked: string;
+  dob: string | null;
+}
+
+const STATUSES = ["BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW"] as const;
+
+export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [scope, setScope] = useState<"today" | "all">("today");
+  const [searchQ, setSearchQ] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "" });
+  const [billAppt, setBillAppt] = useState<QueueItem | null>(null);
+  const [billForm, setBillForm] = useState({
+    consultationFee: "500",
+    procedureCharges: "0",
+    discount: "0",
+    paidAmount: "500",
+    paymentMode: "CASH",
+    paymentReference: "",
+  });
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const [q, s] = await Promise.all([
+      fetch(`/api/reception/queue?scope=${scope}`).then((r) => r.json()),
+      fetch("/api/schedules").then((r) => r.json()),
+    ]);
+    setQueue(q.queue ?? []);
+    const list: Schedule[] = s.schedules ?? [];
+    setSchedules(list);
+    setForm((prev) => ({ ...prev, scheduleId: prev.scheduleId || list[0]?.id || "" }));
+  }, [scope]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function runSearch(value: string) {
+    setSearchQ(value);
+    if (value.trim().length < 2) { setSearchResults([]); return; }
+    const res = await fetch(`/api/reception/patients/search?q=${encodeURIComponent(value)}`);
+    const data = await res.json();
+    setSearchResults(data.patients ?? []);
+  }
+
+  async function lookupByPhone(phone: string) {
+    setForm((prev) => ({ ...prev, phone }));
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length >= 7) {
+      const res = await fetch(`/api/reception/patients/search?q=${encodeURIComponent(phone)}`);
+      const data = await res.json();
+      const first: SearchHit | undefined = data.patients?.[0];
+      if (first) {
+        setForm((prev) => ({
+          ...prev,
+          fullName: first.fullName,
+          dob: first.dob ?? prev.dob,
+        }));
+      }
+    }
+  }
+
+  async function addWalkin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null); setMessage(null);
+    const res = await fetch("/api/reception/walkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+      body: JSON.stringify(form),
+    });
+    const data = await res.json();
+    if (!res.ok) { setError(data.error ?? "Could not add walk-in."); return; }
+    setMessage(`Walk-in added! Token #${data.tokenNumber}`);
+    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "" }));
+    load();
+  }
+
+  async function updateStatus(id: string, status: string) {
+    await fetch(`/api/appointments/${id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+      body: JSON.stringify({ status }),
+    });
+    load();
+  }
+
+  async function submitBill(e: React.FormEvent) {
+    e.preventDefault();
+    if (!billAppt) return;
+    setError(null); setMessage(null);
+    const res = await fetch("/api/bills", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+      body: JSON.stringify({
+        appointmentId: billAppt.id,
+        consultationFee: Number(billForm.consultationFee),
+        procedureCharges: Number(billForm.procedureCharges),
+        discount: Number(billForm.discount),
+        paidAmount: Number(billForm.paidAmount),
+        paymentMode: billForm.paymentMode,
+        paymentReference: billForm.paymentReference || null,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setError(data.error ?? "Billing failed."); return; }
+    setMessage("Bill saved.");
+    setBillAppt(null);
+    load();
+  }
+
+  return (
+    <div className="space-y-5">
+      {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{message}</div>}
+      {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <form onSubmit={addWalkin} className="card space-y-3.5 p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold sm:text-base">
+            <UserPlus className="h-4 w-4 text-blue-600" />
+            Quick Walk-In Token
+          </h2>
+          <input required type="tel" inputMode="tel" placeholder="Phone number first (auto-fills)" className="input" value={form.phone} onChange={(e) => lookupByPhone(e.target.value)} />
+          <input required placeholder="Patient full name" className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+          <input type="date" className="input" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
+          <select required className="input" value={form.scheduleId} onChange={(e) => setForm({ ...form, scheduleId: e.target.value })}>
+            {schedules.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title} · {new Date(s.scheduledAt).toLocaleString()} ({s.seatsLeft} left)
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn-primary w-full">Issue Walk-In Token</button>
+        </form>
+
+        <div className="card p-5 lg:col-span-2">
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold sm:text-base">
+              <Search className="h-4 w-4 text-blue-600" />
+              Find Patient (Phone, Name, or Token)
+            </h2>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setScope("today")} className={scope === "today" ? "btn-primary py-2 text-xs" : "btn-secondary py-2 text-xs"}>Today</button>
+              <button type="button" onClick={() => setScope("all")} className={scope === "all" ? "btn-primary py-2 text-xs" : "btn-secondary py-2 text-xs"}>All</button>
+            </div>
+          </div>
+          <input placeholder="Search by phone, name, or token #..." className="input" value={searchQ} onChange={(e) => runSearch(e.target.value)} />
+          {searchResults.length > 0 && (
+            <div className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {searchResults.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
+                  <div>
+                    <div className="font-medium text-slate-900">{p.fullName}</div>
+                    <div className="font-mono text-xs text-slate-500">{p.phoneMasked}</div>
+                  </div>
+                  <Link href={`/patients/${p.id}`} className="btn-secondary min-h-[40px] py-1.5 text-xs">
+                    Timeline
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+          Live Queue ({queue.length}) <span className="ml-1 text-xs font-normal text-slate-500">(online + walk-ins)</span>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {queue.map((item) => (
+            <div key={item.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-blue-600 px-2.5 py-1 font-mono text-xs font-bold text-white">
+                    #{item.tokenNumber}
+                  </span>
+                  <Link href={`/patients/${item.patient.id}`} className="text-sm font-semibold text-slate-900 hover:text-blue-600">
+                    {item.patient.fullName}
+                  </Link>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                    {item.source}
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                    {item.paymentStatus}
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {item.schedule.title} · {item.patient.phoneMasked}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Queue status"
+                  className="input min-h-[40px] w-full py-1.5 text-xs sm:w-44"
+                  value={item.status}
+                  onChange={(e) => updateStatus(item.id, e.target.value)}
+                >
+                  {STATUSES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => {
+                    setBillAppt(item);
+                    setBillForm((prev) => ({
+                      ...prev,
+                      paidAmount: String(item.bill?.paidAmount ?? prev.consultationFee),
+                    }));
+                  }}
+                  className="btn-secondary min-h-[40px] py-1.5 text-xs"
+                >
+                  {item.bill ? `Bill ₹${item.bill.totalAmount}` : "Create Bill"}
+                </button>
+                {item.bill && (
+                  <Link href={`/bills/${item.bill.id}/print`} className="btn-secondary min-h-[40px] py-1.5 text-xs">
+                    Print
+                  </Link>
+                )}
+              </div>
+            </div>
+          ))}
+          {queue.length === 0 && (
+            <div className="px-4 py-8 text-center text-sm text-slate-500">No appointments in queue.</div>
+          )}
+        </div>
+      </div>
+
+      {billAppt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <form onSubmit={submitBill} className="card w-full max-w-md space-y-3.5 p-5">
+            <h3 className="text-base font-semibold">Bill — {billAppt.patient.fullName} (Token #{billAppt.tokenNumber})</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">Consultation Fee</label>
+                <input type="number" min={0} className="input" value={billForm.consultationFee} onChange={(e) => setBillForm({ ...billForm, consultationFee: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Procedure Charges</label>
+                <input type="number" min={0} className="input" value={billForm.procedureCharges} onChange={(e) => setBillForm({ ...billForm, procedureCharges: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">Discount</label>
+                <input type="number" min={0} className="input" value={billForm.discount} onChange={(e) => setBillForm({ ...billForm, discount: e.target.value })} />
+              </div>
+              <div>
+                <label className="label">Paid Amount</label>
+                <input type="number" min={0} className="input" value={billForm.paidAmount} onChange={(e) => setBillForm({ ...billForm, paidAmount: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">Payment Mode</label>
+                <select className="input" value={billForm.paymentMode} onChange={(e) => setBillForm({ ...billForm, paymentMode: e.target.value })}>
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="CARD">Card</option>
+                  <option value="ONLINE">Online</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">Reference (no card #)</label>
+                <input className="input" placeholder="UPI / receipt ref" value={billForm.paymentReference} onChange={(e) => setBillForm({ ...billForm, paymentReference: e.target.value })} />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button type="button" onClick={() => setBillAppt(null)} className="btn-secondary flex-1">Cancel</button>
+              <button type="submit" className="btn-primary flex-1">Save Bill</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

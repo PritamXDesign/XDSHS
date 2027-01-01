@@ -1,0 +1,83 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { requirePageRole } from "@/lib/auth";
+import { getClinicConfig } from "@/lib/edition";
+import { PrintButton } from "@/components/PrintButton";
+
+export const dynamic = "force-dynamic";
+
+export default async function PrintBillPage({ params }: { params: { id: string } }) {
+  const session = await requirePageRole(["ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT"]);
+  const clinic = getClinicConfig();
+
+  const bill = await prisma.bill.findUnique({
+    where: { id: params.id },
+    include: {
+      patient: { select: { id: true, fullName: true } },
+      doctor: { select: { id: true, fullName: true } },
+      appointment: { select: { queueNumber: true, schedule: { select: { title: true, scheduledAt: true } } } },
+    },
+  });
+
+  if (!bill) notFound();
+  if (session.role === "PATIENT" && bill.patientId !== session.patientId) notFound();
+  if (session.role === "DOCTOR" && bill.doctorId !== session.doctorId) notFound();
+
+  return (
+    <div className="min-h-[100dvh] bg-slate-50 p-4 print:bg-white print:p-0 sm:p-8">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-4 flex items-center justify-between print:hidden">
+          <Link href={session.role === "RECEPTIONIST" ? "/reception" : session.role === "DOCTOR" ? "/doctor" : session.role === "ADMIN" ? "/admin" : "/patient"} className="btn-secondary">
+            Back
+          </Link>
+          <PrintButton label="Print / Save Bill PDF" />
+        </div>
+
+        <article className="card space-y-6 p-6 print:border-0 print:shadow-none sm:p-8">
+          <header className="flex flex-col justify-between gap-2 border-b border-slate-200 pb-4 sm:flex-row">
+            <div>
+              <h1 className="text-xl font-bold text-slate-900">{clinic.clinicName}</h1>
+              <p className="text-xs text-slate-500">Official Receipt · Smart Health Solution (XD Studio)</p>
+            </div>
+            <div className="text-sm sm:text-right">
+              <div className="font-mono text-xs text-slate-500">Bill ID: {bill.id.slice(-8).toUpperCase()}</div>
+              <div className="text-xs text-slate-600">Date: {bill.createdAt.toLocaleDateString()}</div>
+              <span className="mt-1 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                {bill.status}
+              </span>
+            </div>
+          </header>
+
+          <section className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
+            <div>
+              <div className="text-xs text-slate-500">Patient</div>
+              <div className="font-semibold">{bill.patient.fullName}</div>
+            </div>
+            <div>
+              <div className="text-xs text-slate-500">Doctor / Token</div>
+              <div className="font-medium">{bill.doctor.fullName} · #{bill.appointment.queueNumber}</div>
+            </div>
+          </section>
+
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-slate-100">
+              <tr><td className="py-2.5 text-slate-600">Consultation Fee</td><td className="py-2.5 text-right font-medium">₹{bill.consultationFee.toFixed(2)}</td></tr>
+              <tr><td className="py-2.5 text-slate-600">Treatment / Procedure Charges</td><td className="py-2.5 text-right font-medium">₹{bill.procedureCharges.toFixed(2)}</td></tr>
+              <tr><td className="py-2.5 text-slate-600">Discount</td><td className="py-2.5 text-right font-medium text-emerald-700">-₹{bill.discount.toFixed(2)}</td></tr>
+              <tr className="border-t-2 border-slate-200 font-semibold text-slate-900"><td className="py-3">Total</td><td className="py-3 text-right">₹{bill.totalAmount.toFixed(2)}</td></tr>
+              <tr><td className="py-2 text-slate-600">Paid</td><td className="py-2 text-right font-medium">₹{bill.paidAmount.toFixed(2)}</td></tr>
+              <tr><td className="py-2 text-slate-600">Balance Due</td><td className="py-2 text-right font-semibold">₹{bill.balanceAmount.toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+
+          <footer className="border-t border-slate-200 pt-4 text-xs text-slate-600">
+            <div>Payment Mode: <strong>{bill.paymentMode ?? "—"}</strong></div>
+            {bill.paymentReference && <div>Reference: <span className="font-mono">{bill.paymentReference}</span></div>}
+            {bill.cancelReason && <div className="mt-1 text-red-700">Cancellation Reason: {bill.cancelReason}</div>}
+          </footer>
+        </article>
+      </div>
+    </div>
+  );
+}

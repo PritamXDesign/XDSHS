@@ -66,6 +66,7 @@ export async function POST(req: Request) {
           nicEncrypted: encryptPii(nic),
           nicBlindIndex,
           phoneEncrypted: encryptPii(phone),
+          phoneBlindIndex: computeBlindIndex(phone),
           addressEncrypted: encryptPii(address),
           dobEncrypted: encryptPii(dob),
         },

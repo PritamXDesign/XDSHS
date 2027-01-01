@@ -64,3 +64,61 @@ export const createScheduleSchema = z.object({
 export const bookAppointmentSchema = z.object({
   scheduleId: z.string().cuid(),
 });
+
+export const appointmentStatusSchema = z.object({
+  status: z
+    .enum(["BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW", "CANCELLED"])
+    .optional(),
+  paymentStatus: z.enum(["UNPAID", "PARTIAL", "PAID"]).optional(),
+});
+
+export const walkinSchema = z.object({
+  scheduleId: z.string().cuid(),
+  phone: z.string().trim().min(7, "Phone number is required.").max(24),
+  fullName: z.string().trim().min(2, "Patient name is required.").max(120),
+  dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+});
+
+export const medicineItemSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  dose: z.string().trim().min(1).max(60),
+  frequency: z.string().trim().min(1).max(60),
+  duration: z.string().trim().min(1).max(60),
+  instructions: z.string().trim().max(200).optional().default(""),
+});
+
+export const createPrescriptionSchema = z.object({
+  appointmentId: z.string().cuid(),
+  diagnosis: z.string().trim().min(1, "Diagnosis is required.").max(1000),
+  notes: z.string().trim().max(2000).optional().default(""),
+  items: z.array(medicineItemSchema).min(1, "Add at least one medicine.").max(30),
+  followUpDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+});
+
+export const createTemplateSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  items: z.array(medicineItemSchema).min(1).max(30),
+  notes: z.string().trim().max(500).optional().default(""),
+  isFavorite: z.boolean().optional().default(false),
+});
+
+export const createBillSchema = z.object({
+  appointmentId: z.string().cuid(),
+  consultationFee: z.coerce.number().min(0).max(1000000),
+  procedureCharges: z.coerce.number().min(0).max(1000000).default(0),
+  discount: z.coerce.number().min(0).max(1000000).default(0),
+  paidAmount: z.coerce.number().min(0).max(1000000).default(0),
+  paymentMode: z.enum(["CASH", "UPI", "CARD", "ONLINE"]).optional().nullable(),
+  paymentReference: z.string().trim().max(120).optional().nullable(),
+});
+
+export const updateBillSchema = z.object({
+  consultationFee: z.coerce.number().min(0).max(1000000).optional(),
+  procedureCharges: z.coerce.number().min(0).max(1000000).optional(),
+  discount: z.coerce.number().min(0).max(1000000).optional(),
+  paidAmount: z.coerce.number().min(0).max(1000000).optional(),
+  paymentMode: z.enum(["CASH", "UPI", "CARD", "ONLINE"]).optional().nullable(),
+  paymentReference: z.string().trim().max(120).optional().nullable(),
+  action: z.enum(["UPDATE", "CANCEL"]).optional().default("UPDATE"),
+  cancelReason: z.string().trim().max(240).optional(),
+});

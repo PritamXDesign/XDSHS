@@ -11,7 +11,7 @@ model User {
   id                  String    @id @default(cuid())
   email               String    @unique
   passwordHash        String
-  role                String    // "ADMIN" | "DOCTOR" | "PATIENT"
+  role                String    // "ADMIN" | "DOCTOR" | "RECEPTIONIST" | "PATIENT"
   isActive            Boolean   @default(true)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
@@ -19,10 +19,11 @@ model User {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  sessions       Session[]
-  doctorProfile  DoctorProfile?
-  patientProfile PatientProfile?
-  auditLogs      AuditLog[]      @relation("AuditActor")
+  sessions            Session[]
+  doctorProfile       DoctorProfile?
+  receptionistProfile ReceptionistProfile?
+  patientProfile      PatientProfile?
+  auditLogs           AuditLog[]           @relation("AuditActor")
 
   @@index([role])
 }
@@ -51,21 +52,37 @@ model Specialty {
 }
 
 model DoctorProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  fullName           String
+  specialtyId        Int
+  registrationNumber String?
+  nicEncrypted       String?
+  nicBlindIndex      String?  @unique
+  phoneEncrypted     String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty             Specialty              @relation(fields: [specialtyId], references: [id])
+  schedules             Schedule[]
+  prescriptions         Prescription[]
+  prescriptionTemplates PrescriptionTemplate[]
+  bills                 Bill[]
+  followUps             FollowUpReminder[]
+
+  @@index([specialtyId])
+}
+
+model ReceptionistProfile {
   id             String   @id @default(cuid())
   userId         String   @unique
   fullName       String
-  specialtyId    Int
-  nicEncrypted   String?
-  nicBlindIndex  String?  @unique
   phoneEncrypted String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  specialty Specialty  @relation(fields: [specialtyId], references: [id])
-  schedules Schedule[]
-
-  @@index([specialtyId])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model PatientProfile {
@@ -75,13 +92,19 @@ model PatientProfile {
   nicEncrypted     String?
   nicBlindIndex    String?  @unique
   phoneEncrypted   String?
+  phoneBlindIndex  String?
   addressEncrypted String?
   dobEncrypted     String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  bills         Bill[]
+  followUps     FollowUpReminder[]
+
+  @@index([phoneBlindIndex])
 }
 
 model Schedule {
@@ -102,19 +125,109 @@ model Schedule {
 }
 
 model Appointment {
-  id          String   @id @default(cuid())
-  patientId   String
-  scheduleId  String
-  queueNumber Int
-  status      String   @default("BOOKED") // "BOOKED" | "CANCELLED" | "COMPLETED"
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(cuid())
+  patientId     String
+  scheduleId    String
+  queueNumber   Int
+  source        String    @default("ONLINE") // "ONLINE" | "WALKIN"
+  status        String    @default("BOOKED") // "BOOKED" | "ARRIVED" | "IN_CONSULTATION" | "DONE" | "NO_SHOW" | "CANCELLED"
+  paymentStatus String    @default("UNPAID") // "UNPAID" | "PARTIAL" | "PAID"
+  arrivedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
-  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  schedule Schedule       @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  patient      PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  schedule     Schedule       @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  prescription Prescription?
+  bill         Bill?
 
   @@unique([patientId, scheduleId])
   @@index([scheduleId])
+  @@index([patientId])
+  @@index([status])
+}
+
+model Prescription {
+  id                 String    @id @default(cuid())
+  appointmentId      String    @unique
+  doctorId           String
+  patientId          String
+  diagnosisEncrypted String?
+  notesEncrypted     String?
+  itemsJson          String    // JSON array of medicine items
+  followUpDate       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  appointment Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient     PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  followUp    FollowUpReminder?
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+model PrescriptionTemplate {
+  id         String   @id @default(cuid())
+  doctorId   String
+  name       String
+  itemsJson  String
+  notes      String?
+  isFavorite Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  doctor DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId])
+}
+
+model Bill {
+  id               String    @id @default(cuid())
+  appointmentId    String    @unique
+  patientId        String
+  doctorId         String
+  consultationFee  Float     @default(0)
+  procedureCharges Float     @default(0)
+  discount         Float     @default(0)
+  totalAmount      Float     @default(0)
+  paidAmount       Float     @default(0)
+  balanceAmount    Float     @default(0)
+  paymentMode      String?   // "CASH" | "UPI" | "CARD" | "ONLINE"
+  paymentReference String?   // Receipt/UPI/transaction ref (never card numbers)
+  status           String    @default("UNPAID") // "UNPAID" | "PARTIAL" | "PAID" | "CANCELLED"
+  createdByUserId  String?
+  paidAt           DateTime?
+  cancelledAt      DateTime?
+  cancelReason     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  appointment Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model FollowUpReminder {
+  id             String   @id @default(cuid())
+  patientId      String
+  doctorId       String
+  prescriptionId String   @unique
+  dueDate        DateTime
+  status         String   @default("PENDING") // "PENDING" | "COMPLETED"
+  createdAt      DateTime @default(now())
+
+  patient      PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor       DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  prescription Prescription   @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([dueDate])
   @@index([patientId])
 }
 

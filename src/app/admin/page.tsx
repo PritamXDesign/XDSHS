@@ -18,7 +18,11 @@ export default async function AdminPage() {
       roleLabel="Admin"
       displayName={session.displayName}
       csrfToken={session.csrfToken}
-      navItems={[{ label: "Overview", href: "/admin" }]}
+      navItems={[
+        { label: "Overview", href: "/admin" },
+        { label: "Queue", href: "/reception" },
+        { label: "Reports", href: "/reports" },
+      ]}
     >
       <AdminDashboard csrfToken={session.csrfToken} />
     </PortalShell>
