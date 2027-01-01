@@ -44,15 +44,31 @@ export async function POST(req: Request) {
   const { email, password } = parsed.data;
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || !user.isActive) {
+  if (!user) {
     await logAudit({
       action: "AUTH_LOGIN_FAILED",
       resourceType: "USER",
       outcome: "DENIED",
-      metadata: { reason: "unknown_or_inactive" },
+      metadata: { reason: "unknown" },
       ipPrefix,
     });
     return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+  }
+
+  if (!user.isActive) {
+    await logAudit({
+      actorUserId: user.id,
+      actorRole: user.role,
+      action: "AUTH_LOGIN_INACTIVE",
+      resourceType: "USER",
+      resourceId: user.id,
+      outcome: "DENIED",
+      ipPrefix,
+    });
+    return NextResponse.json(
+      { error: "Your account has been deactivated. Contact your administrator." },
+      { status: 403 }
+    );
   }
 
   if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {

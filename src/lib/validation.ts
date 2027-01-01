@@ -33,11 +33,16 @@ export const signupSchema = z.object({
 
 export const createDoctorSchema = z.object({
   email: emailSchema,
-  password: passwordSchema,
+  password: passwordSchema.optional(),
   fullName: z.string().trim().min(2).max(120),
   specialtyId: z.coerce.number().int().min(1).max(56),
-  nic: z.string().trim().min(4).max(32),
-  phone: z.string().trim().min(7).max(24),
+  nic: z.string().trim().min(4).max(32).optional().or(z.literal("")),
+  phone: z.string().trim().min(7).max(24).optional().or(z.literal("")),
+  consultationFee: z.coerce.number().min(0).max(1000000).optional().default(0),
+});
+
+export const staffStatusActionSchema = z.object({
+  action: z.enum(["DEACTIVATE", "REACTIVATE"]),
 });
 
 export const updateDoctorProfileSchema = z.object({

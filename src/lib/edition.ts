@@ -141,6 +141,30 @@ export function getClinicConfig(): ClinicConfig {
 }
 
 /**
+ * Returns the maximum number of active receptionists allowed.
+ * Defaults: 2 in solo edition, 5 in hospital edition. Overridable via MAX_RECEPTIONISTS.
+ */
+export function getMaxReceptionists(): number {
+  const raw = process.env.MAX_RECEPTIONISTS?.trim();
+  if (raw) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return isSoloEdition() ? 2 : 5;
+}
+
+/**
+ * Returns the maximum number of active doctors allowed, or null for unlimited.
+ * Controlled via MAX_DOCTORS env var.
+ */
+export function getMaxDoctors(): number | null {
+  const raw = process.env.MAX_DOCTORS?.trim();
+  if (!raw) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
  * Returns a 404 NextResponse when a multi-doctor/hospital endpoint is called in solo mode.
  */
 export function blockInSoloMode(): NextResponse | null {

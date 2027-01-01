@@ -58,6 +58,7 @@ model DoctorProfile {
   fullName           String
   specialtyId        Int
   registrationNumber String?
+  consultationFee    Float    @default(0)
   nicEncrypted       String?
   nicBlindIndex      String?  @unique
   phoneEncrypted     String?

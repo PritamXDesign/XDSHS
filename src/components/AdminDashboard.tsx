@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Calendar, ClipboardList, ShieldAlert, Stethoscope, Trash2, Users } from "lucide-react";
+import { Calendar, ClipboardList, ShieldAlert, Stethoscope, Users } from "lucide-react";
 import { ResetPasswordButton } from "./ResetPasswordButton";
 import { ReceptionistPanel } from "./ReceptionistPanel";
 
@@ -11,9 +11,13 @@ interface Doctor {
   userId: string;
   fullName: string;
   specialty: Specialty;
+  consultationFee?: number;
   email?: string;
   nicMasked?: string;
   phoneMasked?: string;
+  isActive: boolean;
+  mustChangePassword?: boolean;
+  futureAppointmentCount?: number;
   scheduleCount: number;
 }
 interface Schedule {
@@ -57,15 +61,22 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
   const [tab, setTab] = useState<Tab>("doctors");
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [activeDoctorCount, setActiveDoctorCount] = useState(0);
+  const [maxDoctors, setMaxDoctors] = useState<number | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [createdDocTemp, setCreatedDocTemp] = useState<{ name: string; password: string } | null>(null);
 
   const [docForm, setDocForm] = useState({
-    fullName: "", email: "", password: "", specialtyId: "5", nic: "", phone: "",
+    fullName: "",
+    email: "",
+    specialtyId: "5",
+    phone: "",
+    consultationFee: "0",
   });
   const [schedForm, setSchedForm] = useState({
     doctorId: "", title: "", scheduledAt: "", maxPatients: "15",
@@ -81,36 +92,64 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
       fetch("/api/audit").then((r) => r.json()),
     ]);
     setSpecialties(sp.specialties ?? []);
-    setDoctors(d.doctors ?? []);
+    const docList: Doctor[] = d.doctors ?? [];
+    setDoctors(docList);
+    setActiveDoctorCount(d.activeCount ?? docList.filter((x) => x.isActive).length);
+    setMaxDoctors(d.maxDoctors ?? null);
     setSchedules(s.schedules ?? []);
     setAppointments(a.appointments ?? []);
     setPatients(p.patients ?? []);
     setLogs(l.logs ?? []);
-    if (!schedForm.doctorId && d.doctors?.[0]?.id) {
-      setSchedForm((prev) => ({ ...prev, doctorId: d.doctors[0].id }));
+    const firstActive = docList.find((x) => x.isActive);
+    if (!schedForm.doctorId && firstActive?.id) {
+      setSchedForm((prev) => ({ ...prev, doctorId: firstActive.id }));
     }
   }, [schedForm.doctorId]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
+  const activeDoctors = doctors.filter((d) => d.isActive);
+  const doctorAtLimit = maxDoctors !== null && activeDoctorCount >= maxDoctors;
+
   async function addDoctor(e: React.FormEvent) {
     e.preventDefault();
-    setError(null); setMessage(null);
+    setError(null); setMessage(null); setCreatedDocTemp(null);
     const res = await fetch("/api/doctors", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-      body: JSON.stringify({ ...docForm, specialtyId: Number(docForm.specialtyId) }),
+      body: JSON.stringify({
+        fullName: docForm.fullName,
+        email: docForm.email,
+        specialtyId: Number(docForm.specialtyId),
+        phone: docForm.phone || undefined,
+        consultationFee: Number(docForm.consultationFee) || 0,
+      }),
     });
     const data = await res.json();
     if (!res.ok) { setError(data.error ?? "Could not add doctor."); return; }
-    setMessage(`Added ${data.fullName} with encrypted PII.`);
-    setDocForm({ fullName: "", email: "", password: "", specialtyId: "5", nic: "", phone: "" });
+    setCreatedDocTemp({ name: data.fullName, password: data.temporaryPassword });
+    setMessage(`Added ${data.fullName}. Temporary password must be changed on first login.`);
+    setDocForm({ fullName: "", email: "", specialtyId: "5", phone: "", consultationFee: "0" });
     loadAll();
   }
 
-  async function deleteDoctor(id: string) {
-    if (!confirm("Delete this doctor and their sessions?")) return;
-    await fetch(`/api/doctors/${id}`, { method: "DELETE", headers: { "x-csrf-token": csrfToken } });
+  async function toggleDoctorStatus(d: Doctor) {
+    setError(null); setMessage(null);
+    const action = d.isActive ? "DEACTIVATE" : "REACTIVATE";
+    if (
+      action === "DEACTIVATE" &&
+      !confirm(`Deactivate ${d.fullName}? They will be logged out immediately and hidden from new bookings. Existing records remain untouched.`)
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/doctors/${d.id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+      body: JSON.stringify({ action }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setError(data.error ?? "Could not update doctor status."); return; }
+    setMessage(action === "DEACTIVATE" ? `${d.fullName} deactivated.` : `${d.fullName} reactivated.`);
     loadAll();
   }
 
@@ -140,7 +179,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
   }
 
   const tabs: Array<{ id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: "doctors", label: `Doctors (${doctors.length})`, icon: Stethoscope },
+    { id: "doctors", label: `Doctors (${activeDoctorCount})`, icon: Stethoscope },
     { id: "receptionists", label: "Receptionists", icon: Users },
     { id: "schedules", label: `Sessions (${schedules.length})`, icon: Calendar },
     { id: "appointments", label: `Appointments (${appointments.length})`, icon: ClipboardList },
@@ -151,13 +190,12 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Doctors" value={doctors.length} />
+        <StatCard label={maxDoctors ? `Active Doctors (of ${maxDoctors})` : "Active Doctors"} value={activeDoctorCount} />
         <StatCard label="Sessions" value={schedules.length} />
         <StatCard label="Appointments" value={appointments.length} />
         <StatCard label="Patients (masked)" value={patients.length} />
       </div>
 
-      {/* Horizontally scrollable touch-friendly tab bar */}
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto border-b border-slate-200 px-4 pb-3 sm:mx-0 sm:px-0">
         {tabs.map((t) => (
           <button
@@ -175,63 +213,120 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
         ))}
       </div>
 
-      {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{message}</div>}
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
+      {message && <div className="status-done rounded-xl px-3.5 py-2.5 text-sm">{message}</div>}
+      {error && <div className="status-no-show rounded-xl px-3.5 py-2.5 text-sm">{error}</div>}
 
       {tab === "doctors" && (
         <div className="grid gap-5 lg:grid-cols-3">
           <form onSubmit={addDoctor} className="card space-y-3.5 p-5">
             <h2 className="text-sm font-semibold sm:text-base">Add Doctor</h2>
-            <input required placeholder="Full name" className="input" value={docForm.fullName} onChange={(e) => setDocForm({ ...docForm, fullName: e.target.value })} />
-            <input required type="email" inputMode="email" placeholder="Email" className="input" value={docForm.email} onChange={(e) => setDocForm({ ...docForm, email: e.target.value })} />
-            <input required type="password" placeholder="Strong password (10+ chars)" className="input" value={docForm.password} onChange={(e) => setDocForm({ ...docForm, password: e.target.value })} />
-            <select className="input" value={docForm.specialtyId} onChange={(e) => setDocForm({ ...docForm, specialtyId: e.target.value })}>
+            <p className="text-xs text-slate-500">
+              Temporary password is auto-generated and must be changed on first login.
+            </p>
+            {doctorAtLimit && (
+              <div className="status-arrived rounded-xl px-3 py-2 text-xs">
+                Doctor limit reached ({maxDoctors}). Deactivate one to add another.
+              </div>
+            )}
+            {createdDocTemp && (
+              <div className="status-arrived rounded-xl p-3 text-xs">
+                <div className="font-semibold">Created {createdDocTemp.name}</div>
+                <div className="mt-1">Temporary password (shown once):</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <code className="select-all font-mono font-semibold">{createdDocTemp.password}</code>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText(createdDocTemp.password)}
+                    className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px]"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+            )}
+            <input disabled={doctorAtLimit} required placeholder="Full name" className="input" value={docForm.fullName} onChange={(e) => setDocForm({ ...docForm, fullName: e.target.value })} />
+            <select disabled={doctorAtLimit} className="input" value={docForm.specialtyId} onChange={(e) => setDocForm({ ...docForm, specialtyId: e.target.value })}>
               {specialties.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <input required placeholder="Staff ID / NIC (encrypted)" className="input" value={docForm.nic} onChange={(e) => setDocForm({ ...docForm, nic: e.target.value })} />
-            <input required type="tel" inputMode="tel" placeholder="Phone (encrypted)" className="input" value={docForm.phone} onChange={(e) => setDocForm({ ...docForm, phone: e.target.value })} />
-            <button type="submit" className="btn-primary w-full">Create Doctor</button>
+            <input disabled={doctorAtLimit} required type="email" inputMode="email" placeholder="Email" className="input" value={docForm.email} onChange={(e) => setDocForm({ ...docForm, email: e.target.value })} />
+            <input disabled={doctorAtLimit} type="tel" inputMode="tel" placeholder="Phone (optional, encrypted)" className="input" value={docForm.phone} onChange={(e) => setDocForm({ ...docForm, phone: e.target.value })} />
+            <input disabled={doctorAtLimit} type="number" inputMode="numeric" min={0} placeholder="Consultation fee" className="input" value={docForm.consultationFee} onChange={(e) => setDocForm({ ...docForm, consultationFee: e.target.value })} />
+            <button disabled={doctorAtLimit} type="submit" className="btn-primary w-full">Create Doctor</button>
           </form>
 
           <div className="card overflow-hidden lg:col-span-2">
-            {/* Mobile card list */}
             <div className="divide-y divide-slate-100 md:hidden">
               {doctors.map((d) => (
                 <div key={d.id} className="flex flex-col gap-3 p-4">
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">{d.fullName}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">{d.fullName}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${d.isActive ? "status-done" : "status-no-show"}`}>
+                        {d.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </div>
                     <div className="text-xs text-slate-500">{d.email}</div>
-                    <div className="mt-1 text-xs font-medium text-blue-700">{d.specialty.name}</div>
-                    <div className="mt-1 font-mono text-xs text-slate-500">{d.nicMasked} · {d.phoneMasked}</div>
+                    <div className="mt-1 text-xs font-medium text-slate-700">{d.specialty.name} · Fee ₹{d.consultationFee ?? 0}</div>
+                    {!d.isActive && (d.futureAppointmentCount ?? 0) > 0 && (
+                      <div className="status-arrived mt-2 rounded-lg px-2.5 py-1 text-xs">
+                        {d.futureAppointmentCount} future appointment(s) — reassign or inform patients.
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />
-                    <button onClick={() => deleteDoctor(d.id)} className="btn-danger flex-1"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                    {d.isActive && <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />}
+                    <button
+                      type="button"
+                      onClick={() => toggleDoctorStatus(d)}
+                      className={d.isActive ? "btn-danger flex-1" : "btn-secondary min-h-[40px] flex-1 py-1.5 text-xs"}
+                    >
+                      {d.isActive ? "Deactivate" : "Reactivate"}
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
-            {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
                   <tr>
                     <th className="px-4 py-3">Doctor</th>
                     <th className="px-4 py-3">Specialty</th>
-                    <th className="px-4 py-3">Masked ID / Phone</th>
+                    <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {doctors.map((d) => (
                     <tr key={d.id}>
-                      <td className="px-4 py-3 font-medium">{d.fullName}<div className="text-xs font-normal text-slate-500">{d.email}</div></td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{d.specialty.name}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500">{d.nicMasked}<br />{d.phoneMasked}</td>
+                      <td className="px-4 py-3 font-medium">
+                        {d.fullName}
+                        <div className="font-mono text-xs font-normal text-slate-500">{d.email}</div>
+                        {!d.isActive && (d.futureAppointmentCount ?? 0) > 0 && (
+                          <div className="status-arrived mt-1 inline-block rounded px-2 py-0.5 text-[11px]">
+                            {d.futureAppointmentCount} future appt(s) — reassign or inform patients
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {d.specialty.name}
+                        <div className="text-slate-400">Fee: ₹{d.consultationFee ?? 0}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${d.isActive ? "status-done" : "status-no-show"}`}>
+                          {d.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />
-                          <button onClick={() => deleteDoctor(d.id)} className="btn-danger"><Trash2 className="h-3.5 w-3.5" />Remove</button>
+                          {d.isActive && <ResetPasswordButton userId={d.userId} userName={d.fullName} csrfToken={csrfToken} />}
+                          <button
+                            type="button"
+                            onClick={() => toggleDoctorStatus(d)}
+                            className={d.isActive ? "btn-danger" : "btn-secondary min-h-[40px] px-3 py-1.5 text-xs"}
+                          >
+                            {d.isActive ? "Deactivate" : "Reactivate"}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -250,7 +345,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
           <form onSubmit={addSchedule} className="card space-y-3.5 p-5">
             <h2 className="text-sm font-semibold sm:text-base">Schedule Session</h2>
             <select required className="input" value={schedForm.doctorId} onChange={(e) => setSchedForm({ ...schedForm, doctorId: e.target.value })}>
-              {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+              {activeDoctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
             </select>
             <input required placeholder="Session title" className="input" value={schedForm.title} onChange={(e) => setSchedForm({ ...schedForm, title: e.target.value })} />
             <input required type="datetime-local" className="input" value={schedForm.scheduledAt} onChange={(e) => setSchedForm({ ...schedForm, scheduledAt: e.target.value })} />
@@ -330,7 +425,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
 
       {tab === "patients" && (
         <div className="card overflow-hidden">
-          <div className="border-b border-slate-200 bg-blue-50/60 px-4 py-2.5 text-xs text-blue-800">
+          <div className="status-in-consultation border-b px-4 py-2.5 text-xs">
             Privacy mode active: patient emails, National IDs, and phone numbers are decrypted only on audited individual access and masked in list views.
           </div>
           <div className="divide-y divide-slate-100 md:hidden">
@@ -338,7 +433,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
               <div key={p.id} className="space-y-1 p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-slate-900">{p.fullName}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{p.appointmentCount} visits</span>
+                  <span className="status-booked rounded-full px-2 py-0.5 text-xs">{p.appointmentCount} visits</span>
                 </div>
                 <div className="font-mono text-xs text-slate-600">{p.emailMasked}</div>
                 <div className="font-mono text-xs text-slate-500">ID: {p.nicMasked} · {p.phoneMasked}</div>
@@ -380,7 +475,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-semibold text-slate-900">{l.action}</span>
                   <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                    l.outcome === "SUCCESS" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                    l.outcome === "SUCCESS" ? "status-done" : "status-no-show"
                   }`}>{l.outcome}</span>
                 </div>
                 <div className="text-slate-600">{l.actorRole ?? "ANON"} · {l.resourceType}</div>
@@ -402,7 +497,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <td className="px-4 py-2.5 text-slate-600">{l.resourceType}</td>
                     <td className="px-4 py-2.5">
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                        l.outcome === "SUCCESS" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                        l.outcome === "SUCCESS" ? "status-done" : "status-no-show"
                       }`}>{l.outcome}</span>
                     </td>
                     <td className="px-4 py-2.5 text-slate-500">{l.ipPrefix ?? "—"}</td>

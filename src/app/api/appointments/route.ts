@@ -67,12 +67,17 @@ export async function POST(req: Request) {
       const schedule = await tx.schedule.findUnique({
         where: { id: scheduleId },
         include: {
+          doctor: { select: { user: { select: { isActive: true } } } },
           _count: { select: { appointments: { where: { status: "BOOKED" } } } },
         },
       });
 
       if (!schedule || schedule.status !== "OPEN") {
         throw new Error("SESSION_UNAVAILABLE");
+      }
+
+      if (!schedule.doctor.user.isActive) {
+        throw new Error("DOCTOR_INACTIVE");
       }
 
       if (schedule.scheduledAt.getTime() < Date.now()) {
@@ -127,6 +132,12 @@ export async function POST(req: Request) {
     const code = err instanceof Error ? err.message : "";
     if (code === "SESSION_UNAVAILABLE") {
       return NextResponse.json({ error: "This session is not open for booking." }, { status: 404 });
+    }
+    if (code === "DOCTOR_INACTIVE") {
+      return NextResponse.json(
+        { error: "This doctor is currently inactive and cannot accept new appointments." },
+        { status: 409 }
+      );
     }
     if (code === "SESSION_PAST") {
       return NextResponse.json({ error: "Cannot book a past session." }, { status: 400 });

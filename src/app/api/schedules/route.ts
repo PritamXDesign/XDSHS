@@ -12,8 +12,12 @@ export async function GET(req: Request) {
   const where =
     session.role === "DOCTOR" && session.doctorId
       ? { doctorId: session.doctorId }
-      : session.role === "PATIENT"
-      ? { status: "OPEN", scheduledAt: { gte: new Date() } }
+      : session.role === "PATIENT" || session.role === "RECEPTIONIST"
+      ? {
+          status: "OPEN",
+          scheduledAt: { gte: new Date() },
+          doctor: { user: { isActive: true } },
+        }
       : {};
 
   const schedules = await prisma.schedule.findMany({

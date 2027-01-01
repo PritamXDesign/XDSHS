@@ -30,11 +30,15 @@ export async function POST(req: Request) {
       const schedule = await tx.schedule.findUnique({
         where: { id: scheduleId },
         include: {
+          doctor: { select: { user: { select: { isActive: true } } } },
           _count: { select: { appointments: { where: { status: { not: "CANCELLED" } } } } },
         },
       });
       if (!schedule || schedule.status !== "OPEN") {
         throw new Error("SESSION_UNAVAILABLE");
+      }
+      if (!schedule.doctor.user.isActive) {
+        throw new Error("DOCTOR_INACTIVE");
       }
       if (schedule._count.appointments >= schedule.maxPatients) {
         throw new Error("SESSION_FULL");
@@ -112,6 +116,7 @@ export async function POST(req: Request) {
   } catch (err) {
     const code = err instanceof Error ? err.message : "";
     if (code === "SESSION_UNAVAILABLE") return NextResponse.json({ error: "Session unavailable." }, { status: 404 });
+    if (code === "DOCTOR_INACTIVE") return NextResponse.json({ error: "This doctor is currently inactive and cannot accept walk-ins." }, { status: 409 });
     if (code === "SESSION_FULL") return NextResponse.json({ error: "Session is full." }, { status: 409 });
     if (code === "ALREADY_BOOKED") return NextResponse.json({ error: "Patient already has a token for this session." }, { status: 409 });
     return NextResponse.json({ error: "Could not register walk-in." }, { status: 500 });

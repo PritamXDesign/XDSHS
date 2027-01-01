@@ -194,7 +194,10 @@ export async function requireApiRole(
   if (!session) {
     return {
       session: null,
-      error: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
+      error: NextResponse.json(
+        { error: "Authentication required or account is inactive." },
+        { status: 401 }
+      ),
     };
   }
   if (!allowedRoles.includes(session.role)) {

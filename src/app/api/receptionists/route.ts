@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
-import { isSoloEdition } from "@/lib/edition";
+import { getMaxReceptionists, isSoloEdition } from "@/lib/edition";
 import { decryptPii, encryptPii } from "@/lib/crypto";
 import { generateTempPassword, hashPassword } from "@/lib/password";
 import { maskEmail, maskPhone } from "@/lib/privacy";
@@ -16,12 +16,15 @@ export async function GET(req: Request) {
   const { error } = await requireApiRole(req, solo ? ["DOCTOR"] : ["ADMIN"]);
   if (error) return error;
 
-  const list = await prisma.receptionistProfile.findMany({
-    orderBy: { fullName: "asc" },
-    include: {
-      user: { select: { id: true, email: true, isActive: true, mustChangePassword: true } },
-    },
-  });
+  const [list, activeCount] = await Promise.all([
+    prisma.receptionistProfile.findMany({
+      orderBy: { fullName: "asc" },
+      include: {
+        user: { select: { id: true, email: true, isActive: true, mustChangePassword: true } },
+      },
+    }),
+    prisma.user.count({ where: { role: "RECEPTIONIST", isActive: true } }),
+  ]);
 
   return NextResponse.json({
     receptionists: list.map((r) => ({
@@ -33,6 +36,8 @@ export async function GET(req: Request) {
       isActive: r.user.isActive,
       mustChangePassword: r.user.mustChangePassword,
     })),
+    activeCount,
+    maxReceptionists: getMaxReceptionists(),
   });
 }
 
@@ -50,6 +55,17 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { error: "Too many requests. Please wait and try again." },
       { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
+  const maxReceptionists = getMaxReceptionists();
+  const activeCount = await prisma.user.count({
+    where: { role: "RECEPTIONIST", isActive: true },
+  });
+  if (activeCount >= maxReceptionists) {
+    return NextResponse.json(
+      { error: `Receptionist limit reached (${maxReceptionists}). Deactivate one to add another.` },
+      { status: 409 }
     );
   }
 

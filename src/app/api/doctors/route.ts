@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
 import { computeBlindIndex, decryptPii, encryptPii } from "@/lib/crypto";
-import { hashPassword } from "@/lib/password";
+import { generateTempPassword, hashPassword } from "@/lib/password";
 import { maskEmail, maskNic, maskPhone } from "@/lib/privacy";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { createDoctorSchema } from "@/lib/validation";
-import { blockInSoloMode } from "@/lib/edition";
+import { blockInSoloMode, getMaxDoctors } from "@/lib/edition";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const soloBlock = blockInSoloMode();
@@ -15,24 +17,52 @@ export async function GET(req: Request) {
   const { session, error } = await requireApiRole(req, ["ADMIN", "DOCTOR", "PATIENT"]);
   if (error) return error;
 
-  const doctors = await prisma.doctorProfile.findMany({
-    orderBy: { fullName: "asc" },
-    include: {
-      specialty: { select: { id: true, name: true } },
-      user: { select: { email: true, isActive: true } },
-      _count: { select: { schedules: true } },
-    },
-  });
+  const isAdmin = session.role === "ADMIN";
+  const now = new Date();
+
+  const [doctors, activeCount, futureAppointments] = await Promise.all([
+    prisma.doctorProfile.findMany({
+      where: isAdmin ? {} : { user: { isActive: true } },
+      orderBy: { fullName: "asc" },
+      include: {
+        specialty: { select: { id: true, name: true } },
+        user: { select: { email: true, isActive: true, mustChangePassword: true } },
+        _count: {
+          select: {
+            schedules: true,
+          },
+        },
+      },
+    }),
+    prisma.user.count({ where: { role: "DOCTOR", isActive: true } }),
+    isAdmin
+      ? prisma.appointment.findMany({
+          where: {
+            status: { not: "CANCELLED" },
+            schedule: { scheduledAt: { gte: now } },
+          },
+          select: { schedule: { select: { doctorId: true } } },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const futureCountByDoctor = new Map<string, number>();
+  for (const appt of futureAppointments) {
+    const id = appt.schedule.doctorId;
+    futureCountByDoctor.set(id, (futureCountByDoctor.get(id) ?? 0) + 1);
+  }
 
   // Least-privilege response: patients only see directory info (no NIC/phone/email).
   const data = doctors.map((d) => {
-    const isAdmin = session.role === "ADMIN";
     const isSelf = session.doctorId === d.id;
+    const futureAppointmentCount = futureCountByDoctor.get(d.id) ?? 0;
+
     return {
       id: d.id,
       userId: d.userId,
       fullName: d.fullName,
       specialty: d.specialty,
+      consultationFee: d.consultationFee,
       scheduleCount: d._count.schedules,
       isActive: d.user.isActive,
       ...(isAdmin || isSelf
@@ -40,12 +70,18 @@ export async function GET(req: Request) {
             email: isSelf ? d.user.email : maskEmail(d.user.email),
             nicMasked: maskNic(decryptPii(d.nicEncrypted)),
             phoneMasked: maskPhone(decryptPii(d.phoneEncrypted)),
+            mustChangePassword: d.user.mustChangePassword,
+            futureAppointmentCount,
           }
         : {}),
     };
   });
 
-  return NextResponse.json({ doctors: data });
+  return NextResponse.json({
+    doctors: data,
+    activeCount,
+    maxDoctors: getMaxDoctors(),
+  });
 }
 
 export async function POST(req: Request) {
@@ -54,6 +90,17 @@ export async function POST(req: Request) {
 
   const { session, error } = await requireApiRole(req, ["ADMIN"], { checkCsrf: true });
   if (error) return error;
+
+  const maxDoctors = getMaxDoctors();
+  if (maxDoctors !== null) {
+    const activeCount = await prisma.user.count({ where: { role: "DOCTOR", isActive: true } });
+    if (activeCount >= maxDoctors) {
+      return NextResponse.json(
+        { error: `Doctor limit reached (${maxDoctors}). Deactivate one to add another.` },
+        { status: 409 }
+      );
+    }
+  }
 
   const body = await req.json().catch(() => null);
   const parsed = createDoctorSchema.safeParse(body);
@@ -64,8 +111,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const { email, password, fullName, specialtyId, nic, phone } = parsed.data;
-  const nicBlindIndex = computeBlindIndex(nic);
+  const { email, fullName, specialtyId, nic, phone, consultationFee } = parsed.data;
+  const nicBlindIndex = nic ? computeBlindIndex(nic) : null;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -84,20 +131,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Selected specialty does not exist." }, { status: 400 });
   }
 
-  const passwordHash = await hashPassword(password);
+  const temporaryPassword = parsed.data.password || generateTempPassword();
+  const passwordHash = await hashPassword(temporaryPassword);
 
   const created = await prisma.user.create({
     data: {
       email,
       passwordHash,
       role: "DOCTOR",
+      mustChangePassword: true,
       doctorProfile: {
         create: {
           fullName,
           specialtyId,
-          nicEncrypted: encryptPii(nic),
+          consultationFee,
+          nicEncrypted: nic ? encryptPii(nic) : null,
           nicBlindIndex,
-          phoneEncrypted: encryptPii(phone),
+          phoneEncrypted: phone ? encryptPii(phone) : null,
         },
       },
     },
@@ -122,8 +172,12 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       id: created.doctorProfile?.id,
+      userId: created.id,
       fullName: created.doctorProfile?.fullName,
       specialty: created.doctorProfile?.specialty,
+      consultationFee: created.doctorProfile?.consultationFee,
+      temporaryPassword,
+      mustChangePassword: true,
     },
     { status: 201 }
   );
