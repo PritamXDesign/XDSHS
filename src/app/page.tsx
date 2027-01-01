@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { CalendarCheck, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
+
+const PILLARS = [
+  {
+    icon: LockKeyhole,
+    title: "Strong Auth & Sessions",
+    desc: "Memory-hard scrypt password hashing, revocable HttpOnly DB sessions, account lockout, and CSRF protection on every mutation.",
+  },
+  {
+    icon: FileLock2,
+    title: "Encrypted PII at Rest",
+    desc: "Patient and staff IDs, phone numbers, addresses, and birthdates are encrypted with AES-256-GCM plus HMAC blind indexes.",
+  },
+  {
+    icon: UserCheck,
+    title: "Least-Privilege RBAC",
+    desc: "Doctors only see patients booked with them. Tables display masked identifiers by default. No cross-patient enumeration.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Append-Only Audit Log",
+    desc: "Every login, sensitive record read, booking, edit, and deletion is recorded without storing plaintext PII or secrets.",
+  },
+];
+
+export default function LandingPage() {
+  return (
+    <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-white via-slate-50 to-slate-100">
+      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+          <Link href="/" className="flex min-h-[44px] items-center gap-2 font-semibold text-slate-900">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+              <CalendarCheck className="h-5 w-5" />
+            </span>
+            <span className="text-base sm:text-lg">Smart Health Solution</span>
+          </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link href="/login" className="btn-secondary px-3.5 sm:px-4">
+              Sign in
+            </Link>
+            <Link href="/signup" className="btn-primary px-3.5 sm:px-4">
+              Sign up
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-blue-700">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            Smart Health Solution
+          </span>
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.25rem]">
+            Clinic and hospital management,
+            <br />
+            <span className="text-blue-600">one system.</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-lg">
+            Smart Health Solution by XD Studio — modern TypeScript, Prisma, field-level encryption,
+            strict role isolation, and full auditability.
+          </p>
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <Link href="/login" className="btn-primary w-full px-6 py-3 text-base sm:w-auto sm:text-sm">
+              Open Portal
+            </Link>
+            <Link href="/signup" className="btn-secondary w-full px-6 py-3 text-base sm:w-auto sm:text-sm">
+              Create Patient Account
+            </Link>
+          </div>
+        </div>
+
+        <section className="mt-12 grid gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+          {PILLARS.map((item) => (
+            <div key={item.title} className="card p-5 sm:p-6">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <item.icon className="h-5 w-5" />
+              </div>
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">{item.title}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">{item.desc}</p>
+            </div>
+          ))}
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white py-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+          <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
+          <span>Smart Health Solution</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

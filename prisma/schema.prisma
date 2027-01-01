@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String
+  role                String    // "ADMIN" | "DOCTOR" | "PATIENT"
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  anonymizedAt        DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  sessions       Session[]
+  doctorProfile  DoctorProfile?
+  patientProfile PatientProfile?
+  auditLogs      AuditLog[]      @relation("AuditActor")
+
+  @@index([role])
+}
+
+model Session {
+  id            String   @id @default(cuid())
+  tokenHash     String   @unique
+  csrfToken     String
+  userId        String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  lastSeenAt    DateTime @default(now())
+  userAgentHash String?
+  ipPrefix      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Specialty {
+  id      Int             @id
+  name    String          @unique
+  doctors DoctorProfile[]
+}
+
+model DoctorProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  fullName       String
+  specialtyId    Int
+  nicEncrypted   String?
+  nicBlindIndex  String?  @unique
+  phoneEncrypted String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty Specialty  @relation(fields: [specialtyId], references: [id])
+  schedules Schedule[]
+
+  @@index([specialtyId])
+}
+
+model PatientProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  fullName         String
+  nicEncrypted     String?
+  nicBlindIndex    String?  @unique
+  phoneEncrypted   String?
+  addressEncrypted String?
+  dobEncrypted     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  doctorId    String
+  title       String
+  scheduledAt DateTime
+  maxPatients Int
+  status      String   @default("OPEN") // "OPEN" | "CANCELLED" | "COMPLETED"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  doctor       DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([doctorId])
+  @@index([scheduledAt])
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  patientId   String
+  scheduleId  String
+  queueNumber Int
+  status      String   @default("BOOKED") // "BOOKED" | "CANCELLED" | "COMPLETED"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  schedule Schedule       @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, scheduleId])
+  @@index([scheduleId])
+  @@index([patientId])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  actorRole    String?
+  action       String
+  resourceType String
+  resourceId   String?
+  outcome      String   // "SUCCESS" | "DENIED" | "ERROR"
+  metadataJson String?
+  ipPrefix     String?
+  createdAt    DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorUserId])
+  @@index([action])
+}
