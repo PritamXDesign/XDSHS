@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requirePageRole } from "@/lib/auth";
-import { isSoloEdition } from "@/lib/edition";
+import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { PortalShell } from "@/components/PortalShell";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
@@ -12,12 +12,15 @@ export default async function AdminPage() {
   }
 
   const session = await requirePageRole(["ADMIN"]);
+  const clinic = getClinicConfig();
 
   return (
     <PortalShell
       roleLabel="Admin"
       displayName={session.displayName}
       csrfToken={session.csrfToken}
+      clinicName={clinic.clinicName}
+      clinicLogoUrl={clinic.clinicLogoUrl}
       navItems={[
         { label: "Overview", href: "/admin" },
         { label: "Queue", href: "/reception" },

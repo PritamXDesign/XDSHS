@@ -18,6 +18,8 @@ export default async function PatientTimelinePage({ params }: { params: { id: st
       roleLabel={session.role}
       displayName={session.displayName}
       csrfToken={session.csrfToken}
+      clinicName={clinic.clinicName}
+      clinicLogoUrl={clinic.clinicLogoUrl}
       navItems={[
         { label: "Back to Portal", href: session.role === "RECEPTIONIST" ? "/reception" : session.role === "DOCTOR" ? "/doctor" : session.role === "ADMIN" ? "/admin" : "/patient" },
       ]}

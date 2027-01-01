@@ -84,6 +84,31 @@ npm run dev
 
 ---
 
+## Per-Clinic Branding & Theme (Environment Variables)
+
+Customize any deployment using optional environment variables injected server-side as CSS custom properties (no client-side flash). Invalid hex values safely fall back to defaults, and text contrast is computed automatically for readability.
+
+| Variable | Description |
+| --- | --- |
+| `CLINIC_NAME` | Clinic display name (used in header, browser tab title, login, portals, and printouts) |
+| `CLINIC_LOGO_URL` | Optional logo URL (`https://`, `http://`, or relative `/path`) shown in header, login, Rx print, and bill print |
+| `CLINIC_COLOR_PRIMARY` | Main brand hex color (header, primary buttons, headings, links, `theme-color` meta) |
+| `CLINIC_COLOR_ACCENT` | Accent hex color (highlights, badges, active states, queue token numbers) |
+| `CLINIC_COLOR_BG` | Page background tint hex color |
+
+### Example: Dantveda Clinic
+```env
+CLINIC_NAME="Dantveda Clinic"
+CLINIC_LOGO_URL="https://example.com/dantveda-logo.png"
+CLINIC_COLOR_PRIMARY="#2C3E50"
+CLINIC_COLOR_ACCENT="#F4D07D"
+CLINIC_COLOR_BG="#FFF8E7"
+```
+
+When unset, the app falls back to the default **Smart Health Solution by XD Studio** theme and always displays a subtle `Powered by Smart Health Solution · XD Studio` line in footers and on printed documents.
+
+---
+
 ## Editions (`EDITION` env var)
 
 | Capability | `EDITION=hospital` *(default)* | `EDITION=solo` |

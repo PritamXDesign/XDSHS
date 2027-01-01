@@ -165,7 +165,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
             onClick={() => setTab(t.id)}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium transition active:scale-[0.98] ${
               tab === t.id
-                ? "bg-blue-600 text-white shadow-sm"
+                ? "brand-primary-bg shadow-sm"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >

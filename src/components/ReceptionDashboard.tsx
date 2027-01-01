@@ -201,7 +201,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
             <div key={item.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-blue-600 px-2.5 py-1 font-mono text-xs font-bold text-white">
+                  <span className="brand-token rounded-lg px-2.5 py-1 font-mono text-xs font-bold">
                     #{item.tokenNumber}
                   </span>
                   <Link href={`/patients/${item.patient.id}`} className="text-sm font-semibold text-slate-900 hover:text-blue-600">

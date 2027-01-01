@@ -5,6 +5,7 @@ import { requirePageRole } from "@/lib/auth";
 import { decryptPii } from "@/lib/crypto";
 import { getClinicConfig } from "@/lib/edition";
 import { PrintButton } from "@/components/PrintButton";
+import { ClinicBrand } from "@/components/ClinicBrand";
 
 export const dynamic = "force-dynamic";
 
@@ -49,22 +50,24 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
           <PrintButton label="Print / Save Prescription PDF" />
         </div>
 
-        <article className="card space-y-6 p-6 print:border-0 print:shadow-none sm:p-8">
-          <header className="flex flex-col justify-between gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-start">
+        <article className="card overflow-hidden print:border-0 print:shadow-none">
+          <header className="brand-primary-bg flex flex-col justify-between gap-2 p-6 sm:flex-row sm:items-start sm:p-8">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">{clinic.clinicName}</h1>
-              <p className="text-xs text-slate-500">Smart Health Solution · XD Studio</p>
+              <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} size="lg" />
+              <p className="mt-1 text-xs opacity-80">Prescription</p>
             </div>
             <div className="text-sm sm:text-right">
-              <div className="font-semibold text-slate-900">{rx.doctor.fullName}</div>
+              <div className="font-semibold">{rx.doctor.fullName}</div>
               {rx.doctor.registrationNumber && (
-                <div className="text-xs text-slate-600">Reg No: {rx.doctor.registrationNumber}</div>
+                <div className="text-xs opacity-85">Reg No: {rx.doctor.registrationNumber}</div>
               )}
-              <div className="text-xs text-slate-500">
+              <div className="text-xs opacity-80">
                 Date: {rx.createdAt.toLocaleDateString()}
               </div>
             </div>
           </header>
+
+          <div className="space-y-6 p-6 sm:p-8">
 
           <section className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
             <div>
@@ -124,10 +127,14 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
           )}
 
           {rx.followUpDate && (
-            <section className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            <section className="brand-accent-badge rounded-xl px-4 py-3 text-sm">
               <strong>Follow-up Date:</strong> {rx.followUpDate.toLocaleDateString()}
             </section>
           )}
+            <footer className="border-t border-slate-200 pt-3 text-center text-xs text-slate-500">
+              Powered by Smart Health Solution &middot; XD Studio
+            </footer>
+          </div>
         </article>
       </div>
     </div>

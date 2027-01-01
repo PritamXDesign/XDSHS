@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { CalendarCheck, Clock, FileLock2, LockKeyhole, ShieldCheck, Stethoscope, UserCheck } from "lucide-react";
+import { Clock, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getClinicConfig, isSoloEdition } from "@/lib/edition";
+import { ClinicBrand } from "@/components/ClinicBrand";
 
 export const dynamic = "force-dynamic";
 
@@ -30,29 +31,32 @@ const PILLARS = [
 
 export default async function LandingPage() {
   const solo = isSoloEdition();
+  const clinic = getClinicConfig();
 
   if (solo) {
-    const clinic = getClinicConfig();
     const doctor = await prisma.doctorProfile.findFirst({
       orderBy: { createdAt: "asc" },
       select: { fullName: true },
     });
 
     return (
-      <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-white via-slate-50 to-slate-100">
-        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+      <div className="flex min-h-[100dvh] flex-col">
+        <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
           <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-            <Link href="/" className="flex min-h-[44px] items-center gap-2 font-semibold text-slate-900">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
-                <Stethoscope className="h-5 w-5" />
-              </span>
-              <span className="text-base sm:text-lg">{clinic.clinicName}</span>
+            <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
+              <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
             </Link>
             <div className="flex items-center gap-2 sm:gap-3">
-              <Link href="/login" className="btn-secondary px-3.5 sm:px-4">
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
+              >
                 Sign in
               </Link>
-              <Link href="/signup" className="btn-primary px-3.5 sm:px-4">
+              <Link
+                href="/signup"
+                className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
+              >
                 Book Visit
               </Link>
             </div>
@@ -60,21 +64,21 @@ export default async function LandingPage() {
         </header>
 
         <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-12 text-center sm:px-6 sm:pt-16">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-blue-700">
+          <span className="brand-accent-badge inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold">
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            Smart Health Solution
+            {clinic.clinicName}
           </span>
-          <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="brand-primary-text mt-5 text-3xl font-bold tracking-tight sm:text-5xl">
             {clinic.clinicName}
           </h1>
-          <p className="mt-3 text-lg font-medium text-blue-600 sm:text-xl">
+          <p className="mt-3 text-lg font-medium opacity-85 sm:text-xl">
             {doctor ? doctor.fullName : "Clinic Physician"}
           </p>
           <p className="mx-auto mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 shadow-sm">
-            <Clock className="h-4 w-4 text-blue-600" />
+            <Clock className="brand-primary-text h-4 w-4" />
             {clinic.clinicHours}
           </p>
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed opacity-80 sm:text-base">
             Book your appointment directly with the doctor. Your personal details are encrypted and kept private.
           </p>
           <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -87,10 +91,10 @@ export default async function LandingPage() {
           </div>
         </main>
 
-        <footer className="border-t border-slate-200 bg-white py-6">
-          <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-            <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
-            <span>Smart Health Solution</span>
+        <footer className="border-t border-slate-200 bg-white/80 py-6">
+          <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+            <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
+            <span>Powered by Smart Health Solution &middot; XD Studio</span>
           </div>
         </footer>
       </div>
@@ -98,20 +102,23 @@ export default async function LandingPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-gradient-to-b from-white via-slate-50 to-slate-100">
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+    <div className="flex min-h-[100dvh] flex-col">
+      <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-          <Link href="/" className="flex min-h-[44px] items-center gap-2 font-semibold text-slate-900">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
-              <CalendarCheck className="h-5 w-5" />
-            </span>
-            <span className="text-base sm:text-lg">Smart Health Solution</span>
+          <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
+            <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="btn-secondary px-3.5 sm:px-4">
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
+            >
               Sign in
             </Link>
-            <Link href="/signup" className="btn-primary px-3.5 sm:px-4">
+            <Link
+              href="/signup"
+              className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
+            >
               Sign up
             </Link>
           </div>
@@ -120,17 +127,17 @@ export default async function LandingPage() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-medium text-blue-700">
+          <span className="brand-accent-badge inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold">
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            Smart Health Solution
+            {clinic.clinicName}
           </span>
-          <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.25rem]">
+          <h1 className="brand-primary-text mt-5 text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.25rem]">
             Clinic and hospital management,
             <br />
-            <span className="text-blue-600">one system.</span>
+            one system.
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-lg">
-            Smart Health Solution by XD Studio — modern TypeScript, Prisma, field-level encryption,
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed opacity-80 sm:text-lg">
+            {clinic.clinicName} — modern TypeScript, Prisma, field-level encryption,
             strict role isolation, and full auditability.
           </p>
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -146,20 +153,20 @@ export default async function LandingPage() {
         <section className="mt-12 grid gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {PILLARS.map((item) => (
             <div key={item.title} className="card p-5 sm:p-6">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <div className="brand-accent-badge mb-3 flex h-11 w-11 items-center justify-center rounded-xl">
                 <item.icon className="h-5 w-5" />
               </div>
-              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">{item.title}</h2>
+              <h2 className="brand-primary-text text-sm font-semibold sm:text-base">{item.title}</h2>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">{item.desc}</p>
             </div>
           ))}
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+      <footer className="border-t border-slate-200 bg-white/80 py-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
           <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
-          <span>Smart Health Solution</span>
+          <span>Powered by Smart Health Solution &middot; XD Studio</span>
         </div>
       </footer>
     </div>

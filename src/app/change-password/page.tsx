@@ -1,4 +1,5 @@
 import { requirePageRole, roleHomePath } from "@/lib/auth";
+import { getClinicConfig } from "@/lib/edition";
 import { PortalShell } from "@/components/PortalShell";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 
@@ -9,12 +10,15 @@ export default async function ChangePasswordPage() {
     ["ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT"],
     { allowPasswordChangeRequired: true }
   );
+  const clinic = getClinicConfig();
 
   return (
     <PortalShell
       roleLabel={session.role}
       displayName={session.displayName}
       csrfToken={session.csrfToken}
+      clinicName={clinic.clinicName}
+      clinicLogoUrl={clinic.clinicLogoUrl}
       navItems={
         session.mustChangePassword
           ? []

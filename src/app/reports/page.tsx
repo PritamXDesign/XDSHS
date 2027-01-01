@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth";
-import { isSoloEdition } from "@/lib/edition";
+import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { PortalShell } from "@/components/PortalShell";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +9,7 @@ export default async function ReportsPage() {
   const session = await requirePageRole(
     isSoloEdition() ? ["DOCTOR", "RECEPTIONIST"] : ["ADMIN", "DOCTOR", "RECEPTIONIST"]
   );
+  const clinic = getClinicConfig();
 
   const now = new Date();
   const dayStart = new Date(now);
@@ -48,6 +49,8 @@ export default async function ReportsPage() {
       roleLabel={session.role}
       displayName={session.displayName}
       csrfToken={session.csrfToken}
+      clinicName={clinic.clinicName}
+      clinicLogoUrl={clinic.clinicLogoUrl}
       navItems={[
         { label: "Back", href: session.role === "RECEPTIONIST" ? "/reception" : session.role === "DOCTOR" ? "/doctor" : "/admin" },
         { label: "Reports", href: "/reports" },
