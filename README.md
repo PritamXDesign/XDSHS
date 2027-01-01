@@ -86,6 +86,22 @@ npm run dev
 
 ## Per-Clinic Branding & Theme (Environment Variables)
 
+### Default Eye-Friendly Palette (All-Day Clinic Use)
+| Token | Hex | Usage |
+| --- | --- | --- |
+| Page background | `#F7F5F0` | Warm off-white background (never pure white pages) |
+| Card / surface | `#FFFFFF` | Cards and inputs with soft border `#E7E2D9` |
+| Body text | `#334155` | Slate body text (never pure black) |
+| Secondary / muted text | `#64748B` | Captions, hints, secondary metadata |
+| Primary | `#0F766E` (hover `#115E59`) | Buttons, header, links (white text) |
+| Accent | `#D97706` | Token numbers, highlights, badges (high-contrast dark text) |
+| Success | `#15803D` on `#F0FDF4` | `DONE`, `PAID`, confirmations |
+| Warning | `#B45309` on `#FFFBEB` | `ARRIVED`, `PARTIAL`, warnings |
+| Danger | `#B91C1C` on `#FEF2F2` | Delete actions, errors, `NO_SHOW` |
+
+Queue status badges use soft tints with dark readable text: `BOOKED` (slate), `ARRIVED` (amber tint), `IN_CONSULTATION` (teal tint), `DONE` (green tint), `NO_SHOW` (grey/red tint). Print views stay mostly white with primary header text only so they print cleanly on standard clinic printers.
+
+### Custom Per-Clinic Overrides
 Customize any deployment using optional environment variables injected server-side as CSS custom properties (no client-side flash). Invalid hex values safely fall back to defaults, and text contrast is computed automatically for readability.
 
 | Variable | Description |

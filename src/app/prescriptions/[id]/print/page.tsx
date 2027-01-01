@@ -51,7 +51,7 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
         </div>
 
         <article className="card overflow-hidden print:border-0 print:shadow-none">
-          <header className="brand-primary-bg flex flex-col justify-between gap-2 p-6 sm:flex-row sm:items-start sm:p-8">
+          <header className="brand-primary-bg flex flex-col justify-between gap-2 p-6 print:border-b-2 print:border-slate-300 print:bg-white print:text-[#0F766E] sm:flex-row sm:items-start sm:p-8">
             <div>
               <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} size="lg" />
               <p className="mt-1 text-xs opacity-80">Prescription</p>

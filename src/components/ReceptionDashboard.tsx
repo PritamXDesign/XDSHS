@@ -33,6 +33,22 @@ interface SearchHit {
 
 const STATUSES = ["BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW"] as const;
 
+function statusBadgeClass(status: string): string {
+  switch (status) {
+    case "ARRIVED":
+      return "status-arrived";
+    case "IN_CONSULTATION":
+      return "status-in-consultation";
+    case "DONE":
+      return "status-done";
+    case "NO_SHOW":
+    case "CANCELLED":
+      return "status-no-show";
+    default:
+      return "status-booked";
+  }
+}
+
 export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -210,7 +226,10 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                     {item.source}
                   </span>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadgeClass(item.status)}`}>
+                    {item.status}
+                  </span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${item.paymentStatus === "PAID" ? "status-done" : item.paymentStatus === "PARTIAL" ? "status-arrived" : "status-booked"}`}>
                     {item.paymentStatus}
                   </span>
                 </div>

@@ -20,9 +20,12 @@ export interface ClinicConfig {
   theme: ClinicTheme;
 }
 
-const DEFAULT_PRIMARY = "#2563eb";
-const DEFAULT_ACCENT = "#dbeafe";
-const DEFAULT_BG = "#f8fafc";
+// Eye-friendly default palette for all-day clinic use
+const DEFAULT_PRIMARY = "#0F766E";
+const DEFAULT_PRIMARY_HOVER = "#115E59";
+const DEFAULT_ACCENT = "#D97706";
+const DEFAULT_BG = "#F7F5F0";
+const DEFAULT_BODY_TEXT = "#334155";
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -74,7 +77,7 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
-function relativeLuminance(hex: string): number {
+export function relativeLuminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -82,11 +85,21 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
 }
 
+export function contrastRatio(hexA: string, hexB: string): number {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 /**
- * Picks crisp readable text (#0f172a dark or #ffffff white) for any hex background.
+ * Picks whichever text color (#0f172a slate or #ffffff white) gives higher WCAG contrast.
  */
 export function getReadableTextColor(bgHex: string): string {
-  return relativeLuminance(bgHex) > 0.42 ? "#0f172a" : "#ffffff";
+  return contrastRatio(bgHex, "#0f172a") >= contrastRatio(bgHex, "#ffffff")
+    ? "#0f172a"
+    : "#ffffff";
 }
 
 function darkenHex(hex: string, ratio = 0.14): string {
@@ -106,6 +119,10 @@ export function getClinicConfig(): ClinicConfig {
   const accent = normalizeHex(process.env.CLINIC_COLOR_ACCENT, DEFAULT_ACCENT);
   const bg = normalizeHex(process.env.CLINIC_COLOR_BG, DEFAULT_BG);
 
+  const primaryHover =
+    primary === DEFAULT_PRIMARY ? DEFAULT_PRIMARY_HOVER : darkenHex(primary, 0.14);
+  const onBg = bg === DEFAULT_BG ? DEFAULT_BODY_TEXT : getReadableTextColor(bg);
+
   return {
     clinicName,
     clinicHours,
@@ -113,12 +130,12 @@ export function getClinicConfig(): ClinicConfig {
     hasCustomName: Boolean(customName),
     theme: {
       primary,
-      primaryHover: darkenHex(primary, 0.14),
+      primaryHover,
       onPrimary: getReadableTextColor(primary),
       accent,
       onAccent: getReadableTextColor(accent),
       bg,
-      onBg: getReadableTextColor(bg),
+      onBg,
     },
   };
 }
