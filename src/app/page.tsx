@@ -121,8 +121,8 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16">
-        <div className="mx-auto max-w-3xl text-center">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
           <h1 className="brand-primary-text text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.25rem]">
             Clinic and hospital management,
             <br />
@@ -132,7 +132,7 @@ export default async function LandingPage() {
             {clinic.clinicName} — modern TypeScript, Prisma, field-level encryption,
             strict role isolation, and full auditability.
           </p>
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Link href="/login" className="btn-primary w-full px-6 py-3 text-base sm:w-auto sm:text-sm">
               Open Portal
             </Link>
@@ -142,7 +142,7 @@ export default async function LandingPage() {
           </div>
         </div>
 
-        <section className="mt-12 grid gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        <section className="mx-auto mt-12 grid w-full max-w-6xl grid-cols-1 gap-4 text-left sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {PILLARS.map((item) => (
             <div key={item.title} className="card p-5 sm:p-6">
               <div className="brand-accent-badge mb-3 flex h-11 w-11 items-center justify-center rounded-xl">
