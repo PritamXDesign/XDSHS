@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ReceptionistPanel } from "./ReceptionistPanel";
 import { ResetPasswordButton } from "./ResetPasswordButton";
+
+const ReceptionistPanel = dynamic(
+  () => import("./ReceptionistPanel").then((m) => m.ReceptionistPanel),
+  { loading: () => <div className="card p-6 text-sm text-slate-500">Loading receptionist panel...</div> }
+);
 
 interface Schedule {
   id: string;

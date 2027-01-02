@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   const templates = await prisma.prescriptionTemplate.findMany({
     where: { doctorId: session.doctorId ?? "" },
     orderBy: [{ isFavorite: "desc" }, { createdAt: "desc" }],
+    take: 50,
   });
 
   return NextResponse.json({

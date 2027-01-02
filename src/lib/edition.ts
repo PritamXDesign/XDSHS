@@ -114,7 +114,25 @@ function darkenHex(hex: string, ratio = 0.14): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
+let cachedClinicKey = "";
+let cachedClinicConfig: ClinicConfig | null = null;
+
 export function getClinicConfig(): ClinicConfig {
+  const key = [
+    getEdition(),
+    process.env.CLINIC_NAME ?? "",
+    process.env.CLINIC_HOURS ?? "",
+    process.env.CLINIC_LOGO_URL ?? "",
+    process.env.CLINIC_EMBLEM_URL ?? "",
+    process.env.CLINIC_COLOR_PRIMARY ?? "",
+    process.env.CLINIC_COLOR_ACCENT ?? "",
+    process.env.CLINIC_COLOR_BG ?? "",
+  ].join("|");
+
+  if (cachedClinicConfig && cachedClinicKey === key) {
+    return cachedClinicConfig;
+  }
+
   const customName = process.env.CLINIC_NAME?.trim();
   const clinicName = customName || (isSoloEdition() ? "Smart Health Clinic" : "Smart Health Solution");
   const clinicHours = process.env.CLINIC_HOURS?.trim() || "Mon–Sat · 9:00 AM – 6:00 PM";
@@ -129,7 +147,8 @@ export function getClinicConfig(): ClinicConfig {
     primary === DEFAULT_PRIMARY ? DEFAULT_PRIMARY_HOVER : darkenHex(primary, 0.14);
   const onBg = bg === DEFAULT_BG ? DEFAULT_BODY_TEXT : getReadableTextColor(bg);
 
-  return {
+  cachedClinicKey = key;
+  cachedClinicConfig = {
     clinicName,
     clinicHours,
     clinicLogoUrl,
@@ -145,6 +164,8 @@ export function getClinicConfig(): ClinicConfig {
       onBg,
     },
   };
+
+  return cachedClinicConfig;
 }
 
 /**

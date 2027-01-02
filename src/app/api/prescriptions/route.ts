@@ -14,6 +14,7 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const patientIdParam = searchParams.get("patientId");
+  const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? 50) || 50));
 
   const where =
     session.role === "PATIENT"
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
   const rows = await prisma.prescription.findMany({
     where,
     orderBy: { createdAt: "desc" },
+    take: limit,
     include: {
       doctor: { select: { id: true, fullName: true, registrationNumber: true } },
       patient: { select: { id: true, fullName: true } },
@@ -43,20 +45,23 @@ export async function GET(req: Request) {
     ipPrefix: truncateIp(req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")),
   });
 
-  return NextResponse.json({
-    prescriptions: rows.map((r) => ({
-      id: r.id,
-      appointmentId: r.appointmentId,
-      doctor: r.doctor,
-      patient: r.patient,
-      appointment: r.appointment,
-      diagnosis: decryptPii(r.diagnosisEncrypted),
-      notes: decryptPii(r.notesEncrypted),
-      items: JSON.parse(r.itemsJson),
-      followUpDate: r.followUpDate?.toISOString() ?? null,
-      createdAt: r.createdAt.toISOString(),
-    })),
-  });
+  return NextResponse.json(
+    {
+      prescriptions: rows.map((r) => ({
+        id: r.id,
+        appointmentId: r.appointmentId,
+        doctor: r.doctor,
+        patient: r.patient,
+        appointment: r.appointment,
+        diagnosis: decryptPii(r.diagnosisEncrypted),
+        notes: decryptPii(r.notesEncrypted),
+        items: JSON.parse(r.itemsJson),
+        followUpDate: r.followUpDate?.toISOString() ?? null,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: Request) {

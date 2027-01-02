@@ -20,9 +20,13 @@ export async function GET(req: Request) {
         }
       : {};
 
+  const { searchParams } = new URL(req.url);
+  const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? 50) || 50));
+
   const schedules = await prisma.schedule.findMany({
     where,
     orderBy: { scheduledAt: "asc" },
+    take: limit,
     include: {
       doctor: {
         select: {

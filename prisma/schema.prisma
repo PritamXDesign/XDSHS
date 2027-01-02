@@ -107,6 +107,7 @@ model PatientProfile {
   followUps     FollowUpReminder[]
 
   @@index([phoneBlindIndex])
+  @@index([fullName])
 }
 
 model Schedule {
@@ -124,6 +125,7 @@ model Schedule {
 
   @@index([doctorId])
   @@index([scheduledAt])
+  @@index([status, scheduledAt])
 }
 
 model Appointment {
@@ -148,6 +150,8 @@ model Appointment {
   @@index([scheduleId])
   @@index([patientId])
   @@index([status])
+  @@index([scheduleId, status, queueNumber])
+  @@index([createdAt])
 }
 
 model Prescription {
@@ -169,6 +173,7 @@ model Prescription {
 
   @@index([patientId])
   @@index([doctorId])
+  @@index([patientId, createdAt])
 }
 
 model PrescriptionTemplate {
@@ -214,6 +219,7 @@ model Bill {
   @@index([doctorId])
   @@index([status])
   @@index([createdAt])
+  @@index([doctorId, status, createdAt])
 }
 
 model FollowUpReminder {

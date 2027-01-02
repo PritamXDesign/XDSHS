@@ -17,16 +17,12 @@ export default async function ReportsPage() {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const doctorFilter = session.role === "DOCTOR" && session.doctorId ? { doctorId: session.doctorId } : {};
 
-  const [dailyBills, monthlyBills] = await Promise.all([
-    prisma.bill.findMany({
-      where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: dayStart } },
-      select: { paymentMode: true, paidAmount: true, balanceAmount: true },
-    }),
-    prisma.bill.findMany({
-      where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: monthStart } },
-      select: { paymentMode: true, paidAmount: true, totalAmount: true, balanceAmount: true },
-    }),
-  ]);
+  // Single indexed query for the whole month; derive daily subset in memory.
+  const monthlyBills = await prisma.bill.findMany({
+    where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: monthStart } },
+    select: { paymentMode: true, paidAmount: true, totalAmount: true, balanceAmount: true, createdAt: true },
+  });
+  const dailyBills = monthlyBills.filter((b) => b.createdAt >= dayStart);
 
   const summarize = (rows: Array<{ paymentMode: string | null; paidAmount: number }>) => {
     const out: Record<string, number> = { CASH: 0, UPI: 0, CARD: 0, ONLINE: 0 };

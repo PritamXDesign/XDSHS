@@ -19,9 +19,13 @@ export async function GET(req: Request) {
       ? { schedule: { doctorId: session.doctorId } }
       : {};
 
+  const { searchParams } = new URL(req.url);
+  const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? 50) || 50));
+
   const appointments = await prisma.appointment.findMany({
     where,
     orderBy: { createdAt: "desc" },
+    take: limit,
     include: {
       patient: { select: { id: true, fullName: true } },
       schedule: {
@@ -42,7 +46,7 @@ export async function GET(req: Request) {
     },
   });
 
-  return NextResponse.json({ appointments });
+  return NextResponse.json({ appointments }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {

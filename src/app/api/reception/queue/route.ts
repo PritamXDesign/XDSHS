@@ -14,6 +14,7 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const scope = searchParams.get("scope") ?? "today";
+  const limit = Math.min(150, Math.max(1, Number(searchParams.get("limit") ?? 100) || 100));
 
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -32,6 +33,7 @@ export async function GET(req: Request) {
         : { schedule: scheduleFilter }),
     },
     orderBy: [{ schedule: { scheduledAt: "asc" } }, { queueNumber: "asc" }],
+    take: limit,
     select: {
       id: true,
       queueNumber: true,
@@ -69,22 +71,25 @@ export async function GET(req: Request) {
   });
 
   // Never include prescriptions, diagnosis, or medical notes here.
-  return NextResponse.json({
-    queue: appointments.map((a) => ({
-      id: a.id,
-      tokenNumber: a.queueNumber,
-      source: a.source,
-      status: a.status,
-      paymentStatus: a.paymentStatus,
-      arrivedAt: a.arrivedAt,
-      completedAt: a.completedAt,
-      patient: {
-        id: a.patient.id,
-        fullName: a.patient.fullName,
-        phoneMasked: maskPhone(decryptPii(a.patient.phoneEncrypted)),
-      },
-      schedule: a.schedule,
-      bill: a.bill,
-    })),
-  });
+  return NextResponse.json(
+    {
+      queue: appointments.map((a) => ({
+        id: a.id,
+        tokenNumber: a.queueNumber,
+        source: a.source,
+        status: a.status,
+        paymentStatus: a.paymentStatus,
+        arrivedAt: a.arrivedAt,
+        completedAt: a.completedAt,
+        patient: {
+          id: a.patient.id,
+          fullName: a.patient.fullName,
+          phoneMasked: maskPhone(decryptPii(a.patient.phoneEncrypted)),
+        },
+        schedule: a.schedule,
+        bill: a.bill,
+      })),
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

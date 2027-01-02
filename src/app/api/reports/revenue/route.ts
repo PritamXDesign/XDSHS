@@ -20,18 +20,15 @@ export async function GET(req: Request) {
   const doctorFilter =
     session.role === "DOCTOR" && session.doctorId ? { doctorId: session.doctorId } : {};
 
-  const [dailyBills, monthlyBills] = await Promise.all([
-    prisma.bill.findMany({
-      where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: dayStart } },
-      select: { paymentMode: true, paidAmount: true, totalAmount: true, balanceAmount: true },
-    }),
-    prisma.bill.findMany({
-      where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: monthStart } },
-      select: { paymentMode: true, paidAmount: true, totalAmount: true, balanceAmount: true },
-    }),
-  ]);
+  // Single indexed query for the whole month; derive daily subset in O(n) memory.
+  const monthlyBills = await prisma.bill.findMany({
+    where: { ...doctorFilter, status: { not: "CANCELLED" }, createdAt: { gte: monthStart } },
+    select: { paymentMode: true, paidAmount: true, totalAmount: true, balanceAmount: true, createdAt: true },
+  });
 
-  const byMode = (rows: typeof dailyBills) => {
+  const dailyBills = monthlyBills.filter((b) => b.createdAt >= dayStart);
+
+  const byMode = (rows: typeof monthlyBills) => {
     const map: Record<string, number> = { CASH: 0, UPI: 0, CARD: 0, ONLINE: 0, UNSPECIFIED: 0 };
     for (const r of rows) {
       const key = r.paymentMode && r.paymentMode in map ? r.paymentMode : "UNSPECIFIED";
@@ -40,19 +37,22 @@ export async function GET(req: Request) {
     return map;
   };
 
-  return NextResponse.json({
-    daily: {
-      count: dailyBills.length,
-      collected: dailyBills.reduce((sum, b) => sum + b.paidAmount, 0),
-      pending: dailyBills.reduce((sum, b) => sum + b.balanceAmount, 0),
-      byMode: byMode(dailyBills),
+  return NextResponse.json(
+    {
+      daily: {
+        count: dailyBills.length,
+        collected: dailyBills.reduce((sum, b) => sum + b.paidAmount, 0),
+        pending: dailyBills.reduce((sum, b) => sum + b.balanceAmount, 0),
+        byMode: byMode(dailyBills),
+      },
+      monthly: {
+        count: monthlyBills.length,
+        collected: monthlyBills.reduce((sum, b) => sum + b.paidAmount, 0),
+        billed: monthlyBills.reduce((sum, b) => sum + b.totalAmount, 0),
+        pending: monthlyBills.reduce((sum, b) => sum + b.balanceAmount, 0),
+        byMode: byMode(monthlyBills),
+      },
     },
-    monthly: {
-      count: monthlyBills.length,
-      collected: monthlyBills.reduce((sum, b) => sum + b.paidAmount, 0),
-      billed: monthlyBills.reduce((sum, b) => sum + b.totalAmount, 0),
-      pending: monthlyBills.reduce((sum, b) => sum + b.balanceAmount, 0),
-      byMode: byMode(monthlyBills),
-    },
-  });
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

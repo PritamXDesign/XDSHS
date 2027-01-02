@@ -12,9 +12,12 @@ export async function GET(req: Request) {
   const { error } = await requireApiRole(req, ["ADMIN"]);
   if (error) return error;
 
+  const { searchParams } = new URL(req.url);
+  const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit") ?? 100) || 100));
+
   const logs = await prisma.auditLog.findMany({
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: limit,
     select: {
       id: true,
       actorRole: true,
@@ -28,5 +31,5 @@ export async function GET(req: Request) {
     },
   });
 
-  return NextResponse.json({ logs });
+  return NextResponse.json({ logs }, { headers: { "Cache-Control": "no-store" } });
 }

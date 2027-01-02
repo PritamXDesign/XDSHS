@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Calendar, ClipboardList, ShieldAlert, Stethoscope, Users } from "lucide-react";
 import { ResetPasswordButton } from "./ResetPasswordButton";
-import { ReceptionistPanel } from "./ReceptionistPanel";
+
+const ReceptionistPanel = dynamic(
+  () => import("./ReceptionistPanel").then((m) => m.ReceptionistPanel),
+  { loading: () => <div className="card p-6 text-sm text-slate-500">Loading receptionist panel...</div> }
+);
 
 interface Specialty { id: number; name: string; }
 interface Doctor {
