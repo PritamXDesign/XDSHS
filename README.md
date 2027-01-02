@@ -32,9 +32,10 @@ One codebase ships **two server-enforced editions**, controlled by the `EDITION`
 ## Key Features
 
 - **Token & Live Queue:** Online bookings and walk-ins share one live queue with per-session token numbers and statuses (`BOOKED`, `ARRIVED`, `IN_CONSULTATION`, `DONE`, `NO_SHOW`).
+- **Per-Clinic Treatments & Pricing:** Admin (Hospital) or Doctor (Solo clinic) adds, renames, reorders, shows/hides treatments, and sets starting prices/ranges from **Settings** (`/settings`) with no redeploy needed. Hospital doctors pick which hospital treatments they personally offer while keeping all 56 specialties. Always includes **Other / Not Sure**, hides when empty, and snapshots treatment name/price on appointments and bills so hiding or renaming never breaks history.
 - **Phone-First Patient Search:** Receptionists look up patients quickly using HMAC-SHA256 blind-indexed mobile numbers. Optional **Aadhaar No.** is encrypted and masked (`XXXX-XXXX-1234`) everywhere displayed.
 - **Prescriptions & Print:** Encrypted diagnosis/notes, favourite medicines, prescription templates, one-click repeat of last prescription, follow-up dates, and print/PDF view.
-- **Billing & Reports:** Per-visit billing (consultation fee, procedure charges, discount, total, paid, balance), payment modes (**cash**, **UPI**, **card**, **online** — reference only, no card details stored), printable bills, daily collection report by payment mode, and monthly revenue report.
+- **Billing & Reports:** Per-visit billing (consultation fee separate from treatment/procedure charges, pre-filled from the selected treatment and editable, discount, total, paid, balance), payment modes (**cash**, **UPI**, **card**, **online** — reference only, no card details stored), printable bills, daily collection report by payment mode, and monthly revenue report.
 - **Role-Isolated Receptionist Portal:** Receptionists manage walk-ins, tokens, queue status, and payment collection, and **cannot** view prescriptions, medical notes, or audit logs, or edit/cancel paid bills.
 - **Staff Management & Limits:** Deactivate/reactivate receptionists (default limit `2` active in solo, `5` in hospital; overridable with `MAX_RECEPTIONISTS`) and doctors in hospital edition (`MAX_DOCTORS` optional) without deleting historical patient records, appointments, prescriptions, or bills.
 - **Account Settings & Password UX:** Self-service email & password change (`/settings`), Admin/Doctor temporary-password reset with forced change on next login, eye show/hide toggle on all password fields, and crypto-secure auto-generate + copy (`crypto.getRandomValues`) on signup, reset, change-password, and **Add Receptionist**.
@@ -79,6 +80,7 @@ Use strong, unique secrets in production — never commit real secret values.
 | Variable | Required | Description |
 | --- | --- | --- |
 | `EDITION` | Yes | `solo` or `hospital` (default `hospital`) |
+| `CLINIC_TYPE` | No | First-setup starter treatment seed only: `dental`, `skin`, `physio`, or `general` (clinic owns list afterward) |
 | `DATABASE_URL` | Yes | PostgreSQL connection URL (separate database per clinic) |
 | `ENCRYPTION_KEY` | Yes | 64-char hex key for AES-256-GCM PII encryption |
 | `BLIND_INDEX_KEY` | Yes | 64-char hex key for HMAC-SHA256 blind indexes |
