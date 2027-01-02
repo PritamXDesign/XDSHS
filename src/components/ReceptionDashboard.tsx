@@ -26,6 +26,7 @@ interface QueueItem {
   treatmentId?: string | null;
   treatmentName?: string | null;
   treatmentPrice?: number | null;
+  leadMessage?: string | null;
   patient: { id: string; fullName: string; phoneMasked: string };
   schedule: { id: string; title: string; scheduledAt: string; doctor: { fullName: string } };
   bill: { id: string; totalAmount: number; paidAmount: number; balanceAmount: number; treatmentName?: string | null; treatmentPrice?: number | null; status: string } | null;
@@ -261,8 +262,14 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                   <Link href={`/patients/${item.patient.id}`} className="text-sm font-semibold text-slate-900 hover:text-blue-600">
                     {item.patient.fullName}
                   </Link>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                    {item.source}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      item.source === "WEBSITE_FORM"
+                        ? "status-arrived"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {item.source === "WEBSITE_FORM" ? "Website Form" : item.source}
                   </span>
                   <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadgeClass(item.status)}`}>
                     {item.status}
@@ -282,6 +289,11 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                     </span>
                   ) : null}
                 </div>
+                {item.leadMessage ? (
+                  <div className="mt-1 text-xs italic text-slate-600">
+                    Note: {item.leadMessage}
+                  </div>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select

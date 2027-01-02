@@ -161,12 +161,14 @@ model Appointment {
   patientId     String
   scheduleId    String
   queueNumber   Int
-  source         String    @default("ONLINE") // "ONLINE" | "WALKIN"
+  source         String    @default("ONLINE") // "ONLINE" | "WALKIN" | "WEBSITE_FORM"
   status         String    @default("BOOKED") // "BOOKED" | "ARRIVED" | "IN_CONSULTATION" | "DONE" | "NO_SHOW" | "CANCELLED"
   paymentStatus  String    @default("UNPAID") // "UNPAID" | "PARTIAL" | "PAID"
   treatmentId    String?
   treatmentName  String?
   treatmentPrice Float?
+  notesEncrypted String?
+  sourceUrl      String?
   arrivedAt      DateTime?
   completedAt   DateTime?
   createdAt     DateTime  @default(now())

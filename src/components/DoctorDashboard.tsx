@@ -21,6 +21,7 @@ interface Schedule {
 interface Appointment {
   id: string;
   queueNumber: number;
+  source?: string;
   treatmentName?: string | null;
   treatmentPrice?: number | null;
   patient: { id: string; fullName: string };
@@ -252,6 +253,11 @@ export function DoctorDashboard({
                     <Link href={`/patients/${a.patient.id}`} className="hover:text-blue-600">
                       {a.patient.fullName}
                     </Link>
+                    {a.source === "WEBSITE_FORM" && (
+                      <span className="status-arrived ml-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium">
+                        Website Form
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-slate-600">
                     {a.schedule.title}

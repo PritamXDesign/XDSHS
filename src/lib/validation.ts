@@ -147,6 +147,29 @@ export const doctorTreatmentsSchema = z.object({
   treatmentIds: z.array(z.string().cuid()).max(200),
 });
 
+export function normalizeIndianMobile(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  let normalized = digits;
+  if (normalized.length === 12 && normalized.startsWith("91")) {
+    normalized = normalized.slice(2);
+  } else if (normalized.length === 11 && normalized.startsWith("0")) {
+    normalized = normalized.slice(1);
+  }
+  return /^[6-9]\d{9}$/.test(normalized) ? normalized : null;
+}
+
+export const publicLeadSchema = z.object({
+  name: z.string().trim().min(2, "Name is required.").max(120, "Name is too long."),
+  phone: z.string().trim().min(10, "Valid 10-digit Indian mobile number is required.").max(20),
+  treatment: z.string().trim().max(120).optional().or(z.literal("")),
+  message: z.string().trim().max(500).optional().or(z.literal("")),
+  preferredDateTime: z.string().trim().max(64).optional().or(z.literal("")),
+  preferredDate: z.string().trim().max(64).optional().or(z.literal("")),
+  sourceUrl: z.string().trim().max(300).optional().or(z.literal("")),
+  honeypot: z.string().max(200).optional(),
+  website: z.string().max(200).optional(),
+});
+
 export const updateBillSchema = z.object({
   consultationFee: z.coerce.number().min(0).max(1000000).optional(),
   procedureCharges: z.coerce.number().min(0).max(1000000).optional(),

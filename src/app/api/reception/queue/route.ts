@@ -43,6 +43,7 @@ export async function GET(req: Request) {
       treatmentId: true,
       treatmentName: true,
       treatmentPrice: true,
+      notesEncrypted: true,
       arrivedAt: true,
       completedAt: true,
       createdAt: true,
@@ -87,6 +88,7 @@ export async function GET(req: Request) {
         treatmentId: a.treatmentId,
         treatmentName: a.treatmentName,
         treatmentPrice: a.treatmentPrice,
+        leadMessage: a.source === "WEBSITE_FORM" ? decryptPii(a.notesEncrypted) : null,
         arrivedAt: a.arrivedAt,
         completedAt: a.completedAt,
         patient: {
