@@ -117,7 +117,7 @@ Customize any deployment using optional environment variables injected server-si
 ```env
 CLINIC_NAME="Dantveda Clinic"
 CLINIC_LOGO_URL="/images/dantveda-wordmark.png"
-CLINIC_EMBLEM_URL="/images/dantveda-emblem.jpg"
+CLINIC_EMBLEM_URL="/images/dantveda-emblem.png"
 CLINIC_COLOR_PRIMARY="#2C3E50"
 CLINIC_COLOR_ACCENT="#F4D07D"
 CLINIC_COLOR_BG="#FFF8E7"

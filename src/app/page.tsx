@@ -69,7 +69,7 @@ export default async function LandingPage() {
             <img
               src={clinic.clinicEmblemUrl}
               alt={`${clinic.clinicName} emblem`}
-              className="mb-5 h-28 w-28 rounded-2xl object-cover shadow-md sm:h-32 sm:w-32"
+              className="mb-4 h-32 w-auto object-contain sm:h-36"
             />
           )}
           <h1 className="brand-primary-text text-3xl font-bold tracking-tight sm:text-5xl">
