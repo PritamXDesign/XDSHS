@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, UserPlus } from "lucide-react";
+import { formatDateTime } from "@/lib/date";
 import {
   OTHER_TREATMENT_LABEL,
   OTHER_TREATMENT_VALUE,
@@ -197,7 +198,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
           <select required className="input" value={form.scheduleId} onChange={(e) => setForm({ ...form, scheduleId: e.target.value })}>
             {schedules.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.title} · {new Date(s.scheduledAt).toLocaleString()} ({s.seatsLeft} left)
+                {s.title} · {formatDateTime(s.scheduledAt)} ({s.seatsLeft} left)
               </option>
             ))}
           </select>

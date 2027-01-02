@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ResetPasswordButton } from "./ResetPasswordButton";
+import { formatDateTime } from "@/lib/date";
 
 const ReceptionistPanel = dynamic(
   () => import("./ReceptionistPanel").then((m) => m.ReceptionistPanel),
@@ -211,7 +212,7 @@ export function DoctorDashboard({
               <div key={s.id} className="flex flex-col gap-3 p-4">
                 <div>
                   <div className="text-sm font-semibold text-slate-900">{s.title}</div>
-                  <div className="text-xs text-slate-500">{new Date(s.scheduledAt).toLocaleString()} · {s.bookedCount} / {s.maxPatients} booked</div>
+                  <div className="text-xs text-slate-500">{formatDateTime(s.scheduledAt)} · {s.bookedCount} / {s.maxPatients} booked</div>
                 </div>
                 <button onClick={() => removeSession(s.id)} className="btn-danger w-full">Remove Session</button>
               </div>
@@ -226,7 +227,7 @@ export function DoctorDashboard({
                 {schedules.map((s) => (
                   <tr key={s.id}>
                     <td className="px-4 py-3 font-medium">{s.title}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{new Date(s.scheduledAt).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(s.scheduledAt)}</td>
                     <td className="px-4 py-3 text-xs">{s.bookedCount} / {s.maxPatients}</td>
                     <td className="px-4 py-3 text-right"><button onClick={() => removeSession(s.id)} className="btn-danger">Remove</button></td>
                   </tr>

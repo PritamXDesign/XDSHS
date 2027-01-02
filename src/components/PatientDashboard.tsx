@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { maskNic } from "@/lib/privacy";
+import { formatDateTime } from "@/lib/date";
 import {
   OTHER_TREATMENT_LABEL,
   OTHER_TREATMENT_VALUE,
@@ -174,7 +175,7 @@ export function PatientDashboard({
                       {!isSolo && (
                         <div className="text-xs text-slate-600">{s.doctor.fullName} · {s.doctor.specialty.name}</div>
                       )}
-                      <div className="mt-0.5 text-xs text-slate-500">{new Date(s.scheduledAt).toLocaleString()} · {s.seatsLeft} seats left</div>
+                      <div className="mt-0.5 text-xs text-slate-500">{formatDateTime(s.scheduledAt)} · {s.seatsLeft} seats left</div>
                     </div>
                     <button disabled={s.seatsLeft <= 0} onClick={() => book(s.id)} className="btn-primary w-full shrink-0 sm:w-auto">
                       {s.seatsLeft > 0 ? "Book Session" : "Full"}
@@ -216,7 +217,7 @@ export function PatientDashboard({
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900">Queue #{a.queueNumber} · {a.schedule.title}</div>
                   <div className="text-xs text-slate-600">
-                    {isSolo ? "" : `${a.schedule.doctor.fullName} · `}{new Date(a.schedule.scheduledAt).toLocaleString()}
+                    {isSolo ? "" : `${a.schedule.doctor.fullName} · `}{formatDateTime(a.schedule.scheduledAt)}
                     {a.treatmentName ? ` · ${a.treatmentName}` : ""}
                   </div>
                 </div>

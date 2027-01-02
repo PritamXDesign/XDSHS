@@ -5,6 +5,7 @@ import { requirePageRole } from "@/lib/auth";
 import { decryptPii } from "@/lib/crypto";
 import { getClinicConfig } from "@/lib/edition";
 import { PrintButton } from "@/components/PrintButton";
+import { formatDate } from "@/lib/date";
 import { ClinicBrand } from "@/components/ClinicBrand";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
                 <div className="text-xs opacity-85">Reg No: {rx.doctor.registrationNumber}</div>
               )}
               <div className="text-xs opacity-80">
-                Date: {rx.createdAt.toLocaleDateString()}
+                Date: {formatDate(rx.createdAt)}
               </div>
             </div>
           </header>
@@ -128,7 +129,7 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
 
           {rx.followUpDate && (
             <section className="brand-accent-badge rounded-xl px-4 py-3 text-sm">
-              <strong>Follow-up Date:</strong> {rx.followUpDate.toLocaleDateString()}
+              <strong>Follow-up Date:</strong> {formatDate(rx.followUpDate)}
             </section>
           )}
             <footer className="flex flex-col items-center justify-between gap-1 border-t border-slate-200 pt-3 text-center text-xs text-slate-500 sm:flex-row sm:text-left">

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth";
 import { getClinicConfig } from "@/lib/edition";
 import { PrintButton } from "@/components/PrintButton";
+import { formatDate } from "@/lib/date";
 import { ClinicBrand } from "@/components/ClinicBrand";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function PrintBillPage({ params }: { params: { id: string }
             </div>
             <div className="text-sm sm:text-right">
               <div className="font-mono text-xs opacity-85">Bill ID: {bill.id.slice(-8).toUpperCase()}</div>
-              <div className="text-xs opacity-80">Date: {bill.createdAt.toLocaleDateString()}</div>
+              <div className="text-xs opacity-80">Date: {formatDate(bill.createdAt)}</div>
               <span className="brand-accent-badge mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
                 {bill.status}
               </span>

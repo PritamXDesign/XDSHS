@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Calendar, ClipboardList, ShieldAlert, Stethoscope, Users } from "lucide-react";
 import { ResetPasswordButton } from "./ResetPasswordButton";
+import { formatDateTime } from "@/lib/date";
 
 const ReceptionistPanel = dynamic(
   () => import("./ReceptionistPanel").then((m) => m.ReceptionistPanel),
@@ -365,7 +366,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                   <div>
                     <div className="text-sm font-semibold text-slate-900">{s.title}</div>
                     <div className="text-xs text-slate-600">{s.doctor.fullName}</div>
-                    <div className="mt-1 text-xs text-slate-500">{new Date(s.scheduledAt).toLocaleString()} · {s.bookedCount}/{s.maxPatients} booked</div>
+                    <div className="mt-1 text-xs text-slate-500">{formatDateTime(s.scheduledAt)} · {s.bookedCount}/{s.maxPatients} booked</div>
                   </div>
                   <button onClick={() => deleteSchedule(s.id)} className="btn-danger w-full">Delete Session</button>
                 </div>
@@ -381,7 +382,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <tr key={s.id}>
                       <td className="px-4 py-3 font-medium">{s.title}</td>
                       <td className="px-4 py-3 text-xs text-slate-600">{s.doctor.fullName}</td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{new Date(s.scheduledAt).toLocaleString()}</td>
+                      <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(s.scheduledAt)}</td>
                       <td className="px-4 py-3 text-xs">{s.bookedCount} / {s.maxPatients}</td>
                       <td className="px-4 py-3 text-right"><button onClick={() => deleteSchedule(s.id)} className="btn-danger">Delete</button></td>
                     </tr>
@@ -401,7 +402,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                 <div>
                   <div className="text-sm font-semibold text-slate-900">#{a.queueNumber} · {a.patient.fullName}</div>
                   <div className="text-xs text-slate-600">{a.schedule.doctor.fullName}</div>
-                  <div className="mt-1 text-xs text-slate-500">{a.schedule.title} · {new Date(a.schedule.scheduledAt).toLocaleString()}</div>
+                  <div className="mt-1 text-xs text-slate-500">{a.schedule.title} · {formatDateTime(a.schedule.scheduledAt)}</div>
                 </div>
                 <button onClick={() => cancelAppointment(a.id)} className="btn-danger w-full">Cancel Appointment</button>
               </div>
@@ -418,7 +419,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <td className="px-4 py-3 font-mono text-xs">#{a.queueNumber}</td>
                     <td className="px-4 py-3 font-medium">{a.patient.fullName}</td>
                     <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.doctor.fullName}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.title} · {new Date(a.schedule.scheduledAt).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.title} · {formatDateTime(a.schedule.scheduledAt)}</td>
                     <td className="px-4 py-3 text-right"><button onClick={() => cancelAppointment(a.id)} className="btn-danger">Cancel</button></td>
                   </tr>
                 ))}
@@ -484,7 +485,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                   }`}>{l.outcome}</span>
                 </div>
                 <div className="text-slate-600">{l.actorRole ?? "ANON"} · {l.resourceType}</div>
-                <div className="font-mono text-[11px] text-slate-400">{new Date(l.createdAt).toLocaleString()} · {l.ipPrefix ?? "—"}</div>
+                <div className="font-mono text-[11px] text-slate-400">{formatDateTime(l.createdAt)} · {l.ipPrefix ?? "—"}</div>
               </div>
             ))}
           </div>
@@ -496,7 +497,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
               <tbody className="divide-y divide-slate-100 font-mono">
                 {logs.map((l) => (
                   <tr key={l.id}>
-                    <td className="px-4 py-2.5 text-slate-500">{new Date(l.createdAt).toLocaleString()}</td>
+                    <td className="px-4 py-2.5 text-slate-500">{formatDateTime(l.createdAt)}</td>
                     <td className="px-4 py-2.5">{l.actorRole ?? "ANON"}</td>
                     <td className="px-4 py-2.5 font-semibold text-slate-800">{l.action}</td>
                     <td className="px-4 py-2.5 text-slate-600">{l.resourceType}</td>

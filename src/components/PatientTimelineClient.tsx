@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { formatDate, formatDateTime } from "@/lib/date";
 import {
   buildWhatsAppLink,
   formatBookingConfirmation,
@@ -77,7 +78,7 @@ export function PatientTimelineClient({
           <h2 className="mb-3 text-sm font-semibold text-slate-900">Follow-Up Reminders</h2>
           <div className="space-y-2">
             {followUps.map((f) => {
-              const due = new Date(f.dueDate).toLocaleDateString();
+              const due = formatDate(f.dueDate);
               const msg = formatFollowUpMessage({ clinicName, patientName: patient.fullName, dueDate: due });
               return (
                 <div key={f.id} className="flex flex-col justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 sm:flex-row sm:items-center">
@@ -102,7 +103,7 @@ export function PatientTimelineClient({
       <div className="space-y-4">
         <h2 className="text-sm font-semibold text-slate-900">Visit Timeline ({appointments.length})</h2>
         {appointments.map((a) => {
-          const dt = new Date(a.schedule.scheduledAt).toLocaleString();
+          const dt = formatDateTime(a.schedule.scheduledAt);
           const confirmMsg = formatBookingConfirmation({ clinicName, patientName: patient.fullName, dateTime: dt, tokenNumber: a.tokenNumber });
           const tokenMsg = formatTokenMessage({ clinicName, patientName: patient.fullName, tokenNumber: a.tokenNumber, sessionTitle: a.schedule.title });
           return (
@@ -153,7 +154,7 @@ export function PatientTimelineClient({
                           formatPrescriptionReadyMessage({
                             clinicName,
                             patientName: patient.fullName,
-                            date: new Date(a.prescription.createdAt).toLocaleDateString(),
+                            date: formatDate(a.prescription.createdAt),
                           })
                         )}
                         target="_blank"
