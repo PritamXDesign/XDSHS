@@ -57,6 +57,10 @@ function normalizeHex(raw: string | undefined, fallback: string): string {
 function sanitizeLogoUrl(raw: string | undefined): string | null {
   const val = raw?.trim();
   if (!val) return null;
+  // Auto-upgrade legacy opaque JPEG emblem path to the transparent PNG version.
+  if (val === "/images/dantveda-emblem.jpg") {
+    return "/images/dantveda-emblem.png";
+  }
   if (val.startsWith("/")) return val;
   try {
     const parsed = new URL(val);
