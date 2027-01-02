@@ -6,18 +6,37 @@ import { computeBlindIndex, encryptPii } from "@/lib/crypto";
 import { hashPassword } from "@/lib/password";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { normalizeIndianMobile, publicLeadSchema } from "@/lib/validation";
+import {
+  normalizeIndianMobile,
+  publicLeadSchema,
+  stripHtmlAndScripts,
+} from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 const MAX_LEADS_PER_HOUR = 5;
+const GENERIC_ERROR = "Request could not be processed.";
+
+function isHttpsRequest(req: Request): boolean {
+  if (process.env.NODE_ENV !== "production") return true;
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (proto) return proto === "https";
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 function getAllowedOrigin(): string | null {
   const raw = process.env.CLINIC_WEBSITE_URL?.trim();
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
+    if (process.env.NODE_ENV === "production" && parsed.protocol !== "https:") {
+      return null;
+    }
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
       return parsed.origin;
     }
@@ -59,7 +78,7 @@ function sanitizeSourceUrl(raw: string | undefined): string | null {
   if (!val) return null;
   try {
     const parsed = new URL(val);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (parsed.protocol === "https:") {
       return parsed.toString().slice(0, 300);
     }
   } catch {
@@ -70,18 +89,21 @@ function sanitizeSourceUrl(raw: string | undefined): string | null {
 
 export async function OPTIONS(req: Request) {
   if (!isSoloEdition()) {
-    return NextResponse.json({ ok: false, code: "NOT_AVAILABLE" }, { status: 404 });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 404 });
+  }
+  if (!isHttpsRequest(req)) {
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 403 });
   }
   const { headers, originAllowed } = buildCorsHeaders(req);
   if (!originAllowed) {
-    return NextResponse.json({ ok: false, code: "ORIGIN_NOT_ALLOWED" }, { status: 403, headers });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 403, headers });
   }
   return new NextResponse(null, { status: 204, headers });
 }
 
 export async function POST(req: Request) {
   if (!isSoloEdition()) {
-    return NextResponse.json({ ok: false, code: "NOT_AVAILABLE" }, { status: 404 });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 404 });
   }
 
   const ipPrefix = truncateIp(
@@ -89,64 +111,135 @@ export async function POST(req: Request) {
   );
   const { headers, originAllowed } = buildCorsHeaders(req);
 
-  if (!originAllowed) {
+  if (!isHttpsRequest(req) || !originAllowed) {
     await logAudit({
-      action: "WEBSITE_LEAD_ORIGIN_DENIED",
-      resourceType: "APPOINTMENT",
+      action: "WEBSITE_LEAD_DENIED",
+      resourceType: "WEBSITE_FORM",
       outcome: "DENIED",
       ipPrefix,
     });
-    return NextResponse.json({ ok: false, code: "ORIGIN_NOT_ALLOWED" }, { status: 403, headers });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 403, headers });
   }
 
-  const rate = checkRateLimit(`public-lead:${ipPrefix ?? "local"}`, MAX_LEADS_PER_HOUR, ONE_HOUR_MS);
-  if (!rate.allowed) {
+  const ipRate = checkRateLimit(
+    `public-lead:ip:${ipPrefix ?? "local"}`,
+    MAX_LEADS_PER_HOUR,
+    ONE_HOUR_MS
+  );
+  if (!ipRate.allowed) {
     await logAudit({
       action: "WEBSITE_LEAD_RATE_LIMITED",
-      resourceType: "APPOINTMENT",
+      resourceType: "WEBSITE_FORM",
       outcome: "DENIED",
       ipPrefix,
     });
     return NextResponse.json(
-      { ok: false, code: "RATE_LIMITED" },
-      { status: 429, headers: { ...headers, "Retry-After": String(rate.retryAfterSec) } }
+      { ok: false, error: GENERIC_ERROR },
+      { status: 429, headers: { ...headers, "Retry-After": String(ipRate.retryAfterSec) } }
     );
   }
 
   const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    await logAudit({
+      action: "WEBSITE_LEAD_FAILED",
+      resourceType: "WEBSITE_FORM",
+      outcome: "DENIED",
+      ipPrefix,
+    });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
+  }
+
+  // Honeypot trap — silently return { ok: true } without writing any record
+  const rawRecord = body as Record<string, unknown>;
+  const hp1 = typeof rawRecord.honeypot === "string" ? rawRecord.honeypot.trim() : "";
+  const hp2 = typeof rawRecord.website === "string" ? rawRecord.website.trim() : "";
+  if (hp1 || hp2) {
+    await logAudit({
+      action: "WEBSITE_LEAD_HONEYPOT",
+      resourceType: "WEBSITE_FORM",
+      outcome: "DENIED",
+      ipPrefix,
+    });
+    return NextResponse.json({ ok: true }, { status: 200, headers });
+  }
+
   const parsed = publicLeadSchema.safeParse(body);
   if (!parsed.success) {
     await logAudit({
-      action: "WEBSITE_LEAD_INVALID",
-      resourceType: "APPOINTMENT",
-      outcome: "DENIED",
-      metadata: { reason: "schema" },
-      ipPrefix,
-    });
-    return NextResponse.json({ ok: false, code: "INVALID_INPUT" }, { status: 400, headers });
-  }
-
-  // Honeypot check — reject automated spam submissions silently
-  if ((parsed.data.honeypot && parsed.data.honeypot.trim()) || (parsed.data.website && parsed.data.website.trim())) {
-    await logAudit({
-      action: "WEBSITE_LEAD_HONEYPOT",
-      resourceType: "APPOINTMENT",
+      action: "WEBSITE_LEAD_FAILED",
+      resourceType: "WEBSITE_FORM",
       outcome: "DENIED",
       ipPrefix,
     });
-    return NextResponse.json({ ok: false, code: "SPAM_REJECTED" }, { status: 400, headers });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
   }
 
   const normalizedPhone = normalizeIndianMobile(parsed.data.phone);
   if (!normalizedPhone) {
     await logAudit({
-      action: "WEBSITE_LEAD_INVALID",
-      resourceType: "APPOINTMENT",
+      action: "WEBSITE_LEAD_FAILED",
+      resourceType: "WEBSITE_FORM",
       outcome: "DENIED",
-      metadata: { reason: "invalid_phone" },
       ipPrefix,
     });
-    return NextResponse.json({ ok: false, code: "INVALID_PHONE" }, { status: 400, headers });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
+  }
+
+  // Per-phone rate limit using blind index (never stores raw phone in memory)
+  const phoneBlindIndex = computeBlindIndex(normalizedPhone);
+  const phoneRate = checkRateLimit(
+    `public-lead:phone:${phoneBlindIndex}`,
+    MAX_LEADS_PER_HOUR,
+    ONE_HOUR_MS
+  );
+  if (!phoneRate.allowed) {
+    await logAudit({
+      action: "WEBSITE_LEAD_RATE_LIMITED",
+      resourceType: "WEBSITE_FORM",
+      outcome: "DENIED",
+      ipPrefix,
+    });
+    return NextResponse.json(
+      { ok: false, error: GENERIC_ERROR },
+      { status: 429, headers: { ...headers, "Retry-After": String(phoneRate.retryAfterSec) } }
+    );
+  }
+
+  const sanitizedName = stripHtmlAndScripts(parsed.data.name).replace(/\s+/g, " ");
+  const sanitizedMessage = stripHtmlAndScripts(parsed.data.message ?? "").slice(0, 500);
+  const requestedTreatment = stripHtmlAndScripts(parsed.data.treatment ?? "");
+  const sourceUrl = sanitizeSourceUrl(parsed.data.sourceUrl);
+
+  // Strict treatment allowlist: must match an enabled clinic treatment or "Other" / "Other / Not Sure"
+  let matchedTreatment: { id: string | null; name: string; price: number } | null = null;
+  if (requestedTreatment) {
+    const lower = requestedTreatment.toLowerCase();
+    if (lower === "other" || lower === "other / not sure") {
+      matchedTreatment = { id: null, name: "Other / Not Sure", price: 0 };
+    } else {
+      const enabled = await prisma.treatment.findFirst({
+        where: {
+          isActive: true,
+          name: { equals: requestedTreatment, mode: "insensitive" },
+        },
+        select: { id: true, name: true, startingPrice: true },
+      });
+      if (!enabled) {
+        await logAudit({
+          action: "WEBSITE_LEAD_FAILED",
+          resourceType: "WEBSITE_FORM",
+          outcome: "DENIED",
+          ipPrefix,
+        });
+        return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
+      }
+      matchedTreatment = {
+        id: enabled.id,
+        name: enabled.name,
+        price: enabled.startingPrice,
+      };
+    }
   }
 
   // Resolve target date (preferred date/time if valid, otherwise today)
@@ -154,22 +247,24 @@ export async function POST(req: Request) {
   let targetDate = new Date();
   if (rawDate) {
     const candidate = new Date(rawDate);
-    if (!Number.isNaN(candidate.getTime())) {
-      targetDate = candidate;
+    if (Number.isNaN(candidate.getTime())) {
+      await logAudit({
+        action: "WEBSITE_LEAD_FAILED",
+        resourceType: "WEBSITE_FORM",
+        outcome: "DENIED",
+        ipPrefix,
+      });
+      return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
     }
+    targetDate = candidate;
   }
   const dayStart = new Date(targetDate);
   dayStart.setHours(0, 0, 0, 0);
   const dayEnd = new Date(targetDate);
   dayEnd.setHours(23, 59, 59, 999);
 
-  const phoneBlindIndex = computeBlindIndex(normalizedPhone);
-  const message = parsed.data.message?.trim() || "";
-  const sourceUrl = sanitizeSourceUrl(parsed.data.sourceUrl);
-  const requestedTreatment = parsed.data.treatment?.trim() || "";
-
   try {
-    const result = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.findFirst({
         where: { user: { isActive: true } },
         orderBy: { createdAt: "asc" },
@@ -179,15 +274,15 @@ export async function POST(req: Request) {
         throw new Error("NO_DOCTOR");
       }
 
-      // Find or create patient stub (name + encrypted phone, no login/password access)
+      // Find or create non-login patient stub (no portal account/password access)
       let patient = await tx.patientProfile.findFirst({
         where: { phoneBlindIndex },
         select: { id: true },
       });
 
       if (!patient) {
-        const placeholderEmail = `lead-${randomBytes(8).toString("hex")}@lead.local`;
-        const randomPassword = randomBytes(24).toString("base64url");
+        const placeholderEmail = `lead-${randomBytes(12).toString("hex")}@lead.local`;
+        const randomPassword = randomBytes(32).toString("base64url");
         const createdUser = await tx.user.create({
           data: {
             email: placeholderEmail,
@@ -196,7 +291,7 @@ export async function POST(req: Request) {
             isActive: false,
             patientProfile: {
               create: {
-                fullName: parsed.data.name,
+                fullName: sanitizedName,
                 phoneEncrypted: encryptPii(normalizedPhone),
                 phoneBlindIndex,
               },
@@ -207,7 +302,7 @@ export async function POST(req: Request) {
         patient = createdUser.patientProfile!;
       }
 
-      // Duplicate protection: same phone + same day already has an active token
+      // Duplicate protection: same phone + same day already has an active entry
       const existingActive = await tx.appointment.findFirst({
         where: {
           patientId: patient.id,
@@ -216,14 +311,14 @@ export async function POST(req: Request) {
             scheduledAt: { gte: dayStart, lte: dayEnd },
           },
         },
-        select: { id: true, queueNumber: true },
+        select: { id: true },
       });
 
       if (existingActive) {
-        return { token: existingActive.queueNumber, duplicate: true, appointmentId: existingActive.id };
+        return;
       }
 
-      // Find an open schedule on the target date, or create one for website leads
+      // Find an open schedule on target date, or create one for the clinic queue
       let schedule = await tx.schedule.findFirst({
         where: {
           doctorId: doctor.id,
@@ -232,7 +327,11 @@ export async function POST(req: Request) {
         },
         orderBy: { scheduledAt: "asc" },
         include: {
-          _count: { select: { appointments: { where: { status: { not: "CANCELLED" } } } } },
+          _count: {
+            select: {
+              appointments: { where: { status: { notIn: ["CANCELLED", "NO_SHOW"] } } },
+            },
+          },
         },
       });
 
@@ -240,7 +339,7 @@ export async function POST(req: Request) {
         const scheduledAt =
           rawDate && targetDate.getTime() > dayStart.getTime()
             ? targetDate
-            : new Date(dayStart.getTime() + 9 * 60 * 60 * 1000); // 9:00 AM default slot
+            : new Date(dayStart.getTime() + 9 * 60 * 60 * 1000);
         schedule = await tx.schedule.create({
           data: {
             doctorId: doctor.id,
@@ -250,74 +349,49 @@ export async function POST(req: Request) {
             status: "OPEN",
           },
           include: {
-            _count: { select: { appointments: { where: { status: { not: "CANCELLED" } } } } },
+            _count: {
+              select: {
+                appointments: { where: { status: { notIn: ["CANCELLED", "NO_SHOW"] } } },
+              },
+            },
           },
         });
-      }
-
-      // Match optional treatment against active clinic treatments
-      let treatmentId: string | null = null;
-      let treatmentName: string | null = requestedTreatment || null;
-      let treatmentPrice: number | null = null;
-
-      if (requestedTreatment) {
-        const matched = await tx.treatment.findFirst({
-          where: {
-            isActive: true,
-            name: { equals: requestedTreatment, mode: "insensitive" },
-          },
-          select: { id: true, name: true, startingPrice: true },
-        });
-        if (matched) {
-          treatmentId = matched.id;
-          treatmentName = matched.name;
-          treatmentPrice = matched.startingPrice;
-        }
       }
 
       const token = schedule._count.appointments + 1;
-      const appointment = await tx.appointment.create({
+      await tx.appointment.create({
         data: {
           patientId: patient.id,
           scheduleId: schedule.id,
           queueNumber: token,
           source: "WEBSITE_FORM",
-          status: "BOOKED",
-          treatmentId,
-          treatmentName,
-          treatmentPrice,
-          notesEncrypted: message ? encryptPii(message) : null,
+          status: "UNCONFIRMED",
+          treatmentId: matchedTreatment?.id ?? null,
+          treatmentName: matchedTreatment?.name ?? null,
+          treatmentPrice: matchedTreatment?.price ?? null,
+          notesEncrypted: sanitizedMessage ? encryptPii(sanitizedMessage) : null,
           sourceUrl,
         },
-        select: { id: true, queueNumber: true },
       });
-
-      return { token: appointment.queueNumber, duplicate: false, appointmentId: appointment.id };
     });
 
+    // Audit log contains only source, outcome, timestamp — zero personal data
     await logAudit({
-      action: result.duplicate ? "WEBSITE_LEAD_DUPLICATE" : "WEBSITE_LEAD_CREATED",
-      resourceType: "APPOINTMENT",
-      resourceId: result.appointmentId,
+      action: "WEBSITE_LEAD_ACCEPTED",
+      resourceType: "WEBSITE_FORM",
       outcome: "SUCCESS",
-      metadata: { token: result.token, duplicate: result.duplicate },
       ipPrefix,
     });
 
-    // Never return patient data — only { ok: true, token }.
-    return NextResponse.json({ ok: true, token: result.token }, { status: result.duplicate ? 200 : 201, headers });
-  } catch (err) {
-    const code = err instanceof Error ? err.message : "";
+    // Return ONLY { ok: true } — never token numbers or patient data
+    return NextResponse.json({ ok: true }, { status: 200, headers });
+  } catch {
     await logAudit({
-      action: "WEBSITE_LEAD_ERROR",
-      resourceType: "APPOINTMENT",
+      action: "WEBSITE_LEAD_FAILED",
+      resourceType: "WEBSITE_FORM",
       outcome: "ERROR",
-      metadata: { code: code || "INTERNAL" },
       ipPrefix,
     });
-    if (code === "NO_DOCTOR") {
-      return NextResponse.json({ ok: false, code: "CLINIC_NOT_READY" }, { status: 503, headers });
-    }
-    return NextResponse.json({ ok: false, code: "SERVER_ERROR" }, { status: 500, headers });
+    return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 500, headers });
   }
 }

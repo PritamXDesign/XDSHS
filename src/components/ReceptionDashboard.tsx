@@ -48,10 +48,11 @@ interface SearchHit {
   dob: string | null;
 }
 
-const STATUSES = ["BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW"] as const;
+const STATUSES = ["UNCONFIRMED", "BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW"] as const;
 
 function statusBadgeClass(status: string): string {
   switch (status) {
+    case "UNCONFIRMED":
     case "ARRIVED":
       return "status-arrived";
     case "IN_CONSULTATION":
@@ -272,7 +273,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                     {item.source === "WEBSITE_FORM" ? "Website Form" : item.source}
                   </span>
                   <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadgeClass(item.status)}`}>
-                    {item.status}
+                    {item.status === "UNCONFIRMED" ? "Website Form — Unconfirmed" : item.status}
                   </span>
                   <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${item.paymentStatus === "PAID" ? "status-done" : item.paymentStatus === "PARTIAL" ? "status-arrived" : "status-booked"}`}>
                     {item.paymentStatus}
@@ -303,7 +304,9 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                   onChange={(e) => updateStatus(item.id, e.target.value)}
                 >
                   {STATUSES.map((st) => (
-                    <option key={st} value={st}>{st}</option>
+                    <option key={st} value={st}>
+                      {st === "UNCONFIRMED" ? "Website Form — Unconfirmed" : st}
+                    </option>
                   ))}
                 </select>
                 <button

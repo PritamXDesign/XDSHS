@@ -22,6 +22,7 @@ interface Appointment {
   id: string;
   queueNumber: number;
   source?: string;
+  status?: string;
   treatmentName?: string | null;
   treatmentPrice?: number | null;
   patient: { id: string; fullName: string };
@@ -255,7 +256,7 @@ export function DoctorDashboard({
                     </Link>
                     {a.source === "WEBSITE_FORM" && (
                       <span className="status-arrived ml-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium">
-                        Website Form
+                        {a.status === "UNCONFIRMED" ? "Website Form — Unconfirmed" : "Website Form"}
                       </span>
                     )}
                   </div>

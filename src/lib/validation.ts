@@ -74,7 +74,7 @@ export const bookAppointmentSchema = z.object({
 
 export const appointmentStatusSchema = z.object({
   status: z
-    .enum(["BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW", "CANCELLED"])
+    .enum(["UNCONFIRMED", "BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE", "NO_SHOW", "CANCELLED"])
     .optional(),
   paymentStatus: z.enum(["UNPAID", "PARTIAL", "PAID"]).optional(),
 });
@@ -148,19 +148,28 @@ export const doctorTreatmentsSchema = z.object({
 });
 
 export function normalizeIndianMobile(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
-  let normalized = digits;
-  if (normalized.length === 12 && normalized.startsWith("91")) {
-    normalized = normalized.slice(2);
-  } else if (normalized.length === 11 && normalized.startsWith("0")) {
-    normalized = normalized.slice(1);
-  }
-  return /^[6-9]\d{9}$/.test(normalized) ? normalized : null;
+  const trimmed = raw.trim();
+  return /^[6-9]\d{9}$/.test(trimmed) ? trimmed : null;
+}
+
+export function stripHtmlAndScripts(raw: string): string {
+  return raw
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .trim();
 }
 
 export const publicLeadSchema = z.object({
-  name: z.string().trim().min(2, "Name is required.").max(120, "Name is too long."),
-  phone: z.string().trim().min(10, "Valid 10-digit Indian mobile number is required.").max(20),
+  name: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z][A-Za-z\s]{1,119}$/),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/),
   treatment: z.string().trim().max(120).optional().or(z.literal("")),
   message: z.string().trim().max(500).optional().or(z.literal("")),
   preferredDateTime: z.string().trim().max(64).optional().or(z.literal("")),
