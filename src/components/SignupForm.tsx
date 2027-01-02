@@ -57,8 +57,8 @@ export function SignupForm({
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center px-4 py-8 sm:py-10">
       <div className="card w-full max-w-lg p-6 sm:p-8">
-        <Link href="/" className="brand-primary-text mb-5 inline-flex min-h-[44px] items-center gap-2">
-          <ClinicBrand clinicName={clinicName} logoUrl={clinicLogoUrl} onDark={false} />
+        <Link href="/" className="brand-primary-text mb-6 inline-flex max-w-full min-h-[44px] items-center gap-2">
+          <ClinicBrand clinicName={clinicName} logoUrl={clinicLogoUrl} size="xl" onDark={false} />
         </Link>
         <h1 className="brand-primary-text text-xl font-semibold sm:text-2xl">Create patient account</h1>
         <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">

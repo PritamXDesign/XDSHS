@@ -8,12 +8,17 @@ export function ClinicBrand({
 }: {
   clinicName: string;
   logoUrl: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   onDark?: boolean;
 }) {
   const iconHeightClass = size === "lg" ? "h-12" : size === "sm" ? "h-8" : "h-9";
   const imgHeightClass =
-    size === "lg" ? "h-[40px] sm:h-[48px]" : "h-[30px] sm:h-[36px]";
+    size === "xl"
+      ? "h-[60px] sm:h-[72px]"
+      : size === "lg"
+        ? "h-[40px] sm:h-[48px]"
+        : "h-[30px] sm:h-[36px]";
+  const imgMaxWidthClass = size === "xl" ? "max-w-full" : "max-w-[240px]";
 
   if (logoUrl) {
     // Use the dark-text wordmark directly on white cards (login/signup) when available.
@@ -27,15 +32,15 @@ export function ClinicBrand({
       <span
         className={
           useDarkPill
-            ? "brand-primary-bg inline-flex shrink-0 items-center rounded-xl px-3 py-1.5 shadow-sm"
-            : "inline-flex shrink-0 items-center"
+            ? "brand-primary-bg inline-flex max-w-full shrink-0 items-center rounded-xl px-3 py-1.5 shadow-sm"
+            : "inline-flex max-w-full shrink-0 items-center"
         }
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={resolvedSrc}
           alt={clinicName}
-          className={`${imgHeightClass} w-auto max-w-[240px] object-contain`}
+          className={`${imgHeightClass} w-auto ${imgMaxWidthClass} object-contain`}
         />
       </span>
     );
