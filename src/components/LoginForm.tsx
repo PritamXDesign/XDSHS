@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClinicBrand } from "./ClinicBrand";
+import { PasswordInput } from "./PasswordInput";
 
 export function LoginForm({
   clinicName,
@@ -76,14 +77,13 @@ export function LoginForm({
           </div>
           <div>
             <label htmlFor="password" className="label">Password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="current-password"
               required
-              className="input"
+              allowGenerate={false}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={setPassword}
             />
           </div>
           <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base sm:text-sm">

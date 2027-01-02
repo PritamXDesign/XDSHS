@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClinicBrand } from "./ClinicBrand";
+import { PasswordInput } from "./PasswordInput";
 
 export function SignupForm({
   clinicName,
@@ -103,7 +104,15 @@ export function SignupForm({
             <label htmlFor="password" className="label">
               Password (10+ chars, upper, lower, number, symbol)
             </label>
-            <input id="password" type="password" autoComplete="new-password" required minLength={10} className="input" value={form.password} onChange={(e) => update("password", e.target.value)} />
+            <PasswordInput
+              id="password"
+              autoComplete="new-password"
+              required
+              minLength={10}
+              allowGenerate={true}
+              value={form.password}
+              onChange={(val) => update("password", val)}
+            />
           </div>
           <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base sm:text-sm">
             {loading ? "Creating account..." : "Create account"}

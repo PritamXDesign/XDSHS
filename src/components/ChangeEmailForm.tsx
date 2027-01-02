@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Mail } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 
 export function ChangeEmailForm({
   csrfToken,
@@ -75,14 +76,13 @@ export function ChangeEmailForm({
         </div>
         <div>
           <label htmlFor="emailCurrentPassword" className="label">Current password</label>
-          <input
+          <PasswordInput
             id="emailCurrentPassword"
-            type="password"
             autoComplete="current-password"
             required
-            className="input"
+            allowGenerate={false}
             value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            onChange={setCurrentPassword}
           />
         </div>
         <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base sm:text-sm">

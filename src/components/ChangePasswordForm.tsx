@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 
 export function ChangePasswordForm({
   csrfToken,
@@ -79,42 +80,40 @@ export function ChangePasswordForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="currentPassword" className="label">Current password</label>
-          <input
+          <PasswordInput
             id="currentPassword"
-            type="password"
             autoComplete="current-password"
             required
-            className="input"
+            allowGenerate={false}
             value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            onChange={setCurrentPassword}
           />
         </div>
         <div>
           <label htmlFor="newPassword" className="label">
             New password (10+ chars, upper, lower, number, symbol)
           </label>
-          <input
+          <PasswordInput
             id="newPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={10}
-            className="input"
+            allowGenerate={true}
             value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
+            onChange={setNewPassword}
+            onGenerate={(generated) => setConfirmPassword(generated)}
           />
         </div>
         <div>
           <label htmlFor="confirmPassword" className="label">Confirm new password</label>
-          <input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={10}
-            className="input"
+            allowGenerate={false}
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={setConfirmPassword}
           />
         </div>
         <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base sm:text-sm">

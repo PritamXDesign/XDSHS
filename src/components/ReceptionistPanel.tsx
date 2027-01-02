@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { ResetPasswordButton } from "./ResetPasswordButton";
+import { PasswordInput } from "./PasswordInput";
 
 interface ReceptionistItem {
   id: string;
@@ -131,7 +132,14 @@ export function ReceptionistPanel({ csrfToken }: { csrfToken: string }) {
         <input disabled={atLimit} required placeholder="Full name" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
         <input disabled={atLimit} required type="email" inputMode="email" placeholder="Email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input disabled={atLimit} type="tel" inputMode="tel" placeholder="Phone (optional, encrypted)" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <input disabled={atLimit} type="password" placeholder="Temp password (optional, auto-generated)" className="input" value={temporaryPassword} onChange={(e) => setTemporaryPassword(e.target.value)} />
+        <PasswordInput
+          disabled={atLimit}
+          placeholder="Temp password (optional, auto-generated)"
+          autoComplete="new-password"
+          allowGenerate={true}
+          value={temporaryPassword}
+          onChange={setTemporaryPassword}
+        />
         <button type="submit" disabled={atLimit} className="btn-primary w-full">
           Create Receptionist
         </button>
