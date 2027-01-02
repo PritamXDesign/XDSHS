@@ -78,8 +78,13 @@ export default async function PrintBillPage({ params }: { params: { id: string }
             <div>Payment Mode: <strong>{bill.paymentMode ?? "—"}</strong></div>
             {bill.paymentReference && <div>Reference: <span className="font-mono">{bill.paymentReference}</span></div>}
             {bill.cancelReason && <div className="mt-1 text-red-700">Cancellation Reason: {bill.cancelReason}</div>}
-            <div className="mt-4 text-center text-slate-500">
-              Powered by Smart Health Solution &middot; XD Studio
+            <div className="mt-4 flex flex-col items-center justify-between gap-1 text-center text-slate-500 sm:flex-row sm:text-left">
+              <span>
+                {clinic.hasCustomName
+                  ? `\u00A9 ${new Date().getFullYear()} ${clinic.clinicName} \u00B7 \u00A9 ${new Date().getFullYear()} Pritamxdesign`
+                  : `\u00A9 ${new Date().getFullYear()} Pritamxdesign`}
+              </span>
+              <span>Smart Health Solution &middot; Powered by XD Studio</span>
             </div>
           </footer>
           </div>

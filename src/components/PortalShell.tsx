@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { ClinicBrand } from "./ClinicBrand";
+import { AppFooter } from "./AppFooter";
 
 interface NavItem {
   label: string;
@@ -101,9 +102,7 @@ export function PortalShell({
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">{children}</main>
-      <footer className="border-t border-slate-200/70 bg-white/80 py-4 text-center text-xs text-slate-500">
-        Powered by Smart Health Solution &middot; XD Studio
-      </footer>
+      <AppFooter clinicName={clinicName} maxWidthClass="max-w-7xl" paddingClass="py-4" />
     </div>
   );
 }

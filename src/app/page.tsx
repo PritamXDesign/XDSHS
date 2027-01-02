@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, roleHomePath } from "@/lib/auth";
 import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { ClinicBrand } from "@/components/ClinicBrand";
+import { AppFooter } from "@/components/AppFooter";
 
 export const dynamic = "force-dynamic";
 
@@ -107,12 +108,11 @@ export default async function LandingPage() {
           </div>
         </main>
 
-        <footer className="border-t border-slate-200 bg-white/80 py-6">
-          <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-            <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
-            <span>Powered by Smart Health Solution &middot; XD Studio</span>
-          </div>
-        </footer>
+        <AppFooter
+          clinicName={clinic.clinicName}
+          hasCustomName={clinic.hasCustomName}
+          maxWidthClass="max-w-5xl"
+        />
       </div>
     );
   }
@@ -185,12 +185,11 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/80 py-6">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-          <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
-          <span>Powered by Smart Health Solution &middot; XD Studio</span>
-        </div>
-      </footer>
+      <AppFooter
+        clinicName={clinic.clinicName}
+        hasCustomName={clinic.hasCustomName}
+        maxWidthClass="max-w-6xl"
+      />
     </div>
   );
 }

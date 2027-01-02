@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ClinicBrand } from "./ClinicBrand";
 import { PasswordInput } from "./PasswordInput";
+import { formatFooterCopyright } from "./AppFooter";
 
 export function SignupForm({
   clinicName,
@@ -126,9 +127,10 @@ export function SignupForm({
           </Link>
         </p>
       </div>
-      <p className="mt-6 text-center text-xs opacity-70">
-        Powered by Smart Health Solution &middot; XD Studio
-      </p>
+      <footer className="mt-6 flex w-full max-w-lg flex-col items-center justify-between gap-1 px-2 text-center text-xs opacity-70 sm:flex-row sm:text-left">
+        <span>{formatFooterCopyright(clinicName)}</span>
+        <span>Smart Health Solution &middot; Powered by XD Studio</span>
+      </footer>
     </div>
   );
 }

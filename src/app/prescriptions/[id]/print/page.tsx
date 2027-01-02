@@ -131,8 +131,13 @@ export default async function PrintPrescriptionPage({ params }: { params: { id: 
               <strong>Follow-up Date:</strong> {rx.followUpDate.toLocaleDateString()}
             </section>
           )}
-            <footer className="border-t border-slate-200 pt-3 text-center text-xs text-slate-500">
-              Powered by Smart Health Solution &middot; XD Studio
+            <footer className="flex flex-col items-center justify-between gap-1 border-t border-slate-200 pt-3 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
+              <span>
+                {clinic.hasCustomName
+                  ? `\u00A9 ${new Date().getFullYear()} ${clinic.clinicName} \u00B7 \u00A9 ${new Date().getFullYear()} Pritamxdesign`
+                  : `\u00A9 ${new Date().getFullYear()} Pritamxdesign`}
+              </span>
+              <span>Smart Health Solution &middot; Powered by XD Studio</span>
             </footer>
           </div>
         </article>
