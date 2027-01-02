@@ -22,8 +22,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const { scheduleId, phone, fullName, dob } = parsed.data;
+  const { scheduleId, phone, fullName, dob, nic } = parsed.data;
   const phoneBlindIndex = computeBlindIndex(phone);
+  const nicValue = nic?.trim() || null;
+  const nicBlindIndex = nicValue ? computeBlindIndex(nicValue) : null;
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -50,6 +52,10 @@ export async function POST(req: Request) {
         : null;
 
       if (!patient) {
+        if (nicBlindIndex) {
+          const existingNic = await tx.patientProfile.findUnique({ where: { nicBlindIndex } });
+          if (existingNic) throw new Error("AADHAAR_EXISTS");
+        }
         const placeholderEmail = `walkin-${randomBytes(8).toString("hex")}@walkin.local`;
         const randomPassword = randomBytes(24).toString("base64url");
         const createdUser = await tx.user.create({
@@ -61,6 +67,8 @@ export async function POST(req: Request) {
             patientProfile: {
               create: {
                 fullName,
+                nicEncrypted: nicValue ? encryptPii(nicValue) : null,
+                nicBlindIndex,
                 phoneEncrypted: encryptPii(phone),
                 phoneBlindIndex,
                 dobEncrypted: dob ? encryptPii(dob) : null,
@@ -119,6 +127,7 @@ export async function POST(req: Request) {
     if (code === "DOCTOR_INACTIVE") return NextResponse.json({ error: "This doctor is currently inactive and cannot accept walk-ins." }, { status: 409 });
     if (code === "SESSION_FULL") return NextResponse.json({ error: "Session is full." }, { status: 409 });
     if (code === "ALREADY_BOOKED") return NextResponse.json({ error: "Patient already has a token for this session." }, { status: 409 });
+    if (code === "AADHAAR_EXISTS") return NextResponse.json({ error: "Another patient is already registered with this Aadhaar No." }, { status: 409 });
     return NextResponse.json({ error: "Could not register walk-in." }, { status: 500 });
   }
 }

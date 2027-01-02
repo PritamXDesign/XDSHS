@@ -426,7 +426,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
       {tab === "patients" && (
         <div className="card overflow-hidden">
           <div className="status-in-consultation border-b px-4 py-2.5 text-xs">
-            Privacy mode active: patient emails, National IDs, and phone numbers are decrypted only on audited individual access and masked in list views.
+            Privacy mode active: patient emails, Aadhaar numbers, and phone numbers are decrypted only on audited individual access and masked in list views.
           </div>
           <div className="divide-y divide-slate-100 md:hidden">
             {patients.map((p) => (
@@ -436,7 +436,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                   <span className="status-booked rounded-full px-2 py-0.5 text-xs">{p.appointmentCount} visits</span>
                 </div>
                 <div className="font-mono text-xs text-slate-600">{p.emailMasked}</div>
-                <div className="font-mono text-xs text-slate-500">ID: {p.nicMasked} · {p.phoneMasked}</div>
+                <div className="font-mono text-xs text-slate-500">Aadhaar: {p.nicMasked} · {p.phoneMasked}</div>
                 <div className="pt-2">
                   <ResetPasswordButton userId={p.userId} userName={p.fullName} csrfToken={csrfToken} />
                 </div>
@@ -446,7 +446,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
-                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email (masked)</th><th className="px-4 py-3">ID (masked)</th><th className="px-4 py-3">Phone (masked)</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3 text-right">Action</th></tr>
+                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email (masked)</th><th className="px-4 py-3">Aadhaar (masked)</th><th className="px-4 py-3">Phone (masked)</th><th className="px-4 py-3">Visits</th><th className="px-4 py-3 text-right">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {patients.map((p) => (

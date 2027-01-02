@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiRole } from "@/lib/auth";
 import { isSoloEdition } from "@/lib/edition";
 import { computeBlindIndex, decryptPii } from "@/lib/crypto";
-import { maskPhone } from "@/lib/privacy";
+import { maskNic, maskPhone } from "@/lib/privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,7 @@ export async function GET(req: Request) {
     select: {
       id: true,
       fullName: true,
+      nicEncrypted: true,
       phoneEncrypted: true,
       dobEncrypted: true,
       appointments: {
@@ -53,6 +54,7 @@ export async function GET(req: Request) {
       fullName: p.fullName,
       phone: decryptPii(p.phoneEncrypted),
       phoneMasked: maskPhone(decryptPii(p.phoneEncrypted)),
+      aadhaarMasked: maskNic(decryptPii(p.nicEncrypted)),
       dob: decryptPii(p.dobEncrypted),
       lastVisit: p.appointments[0] ?? null,
     })),

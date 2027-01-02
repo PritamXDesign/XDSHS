@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { maskNic } from "@/lib/privacy";
 
 interface Schedule {
   id: string;
@@ -188,7 +189,7 @@ export function PatientDashboard({
               <input autoComplete="street-address" className="input" value={profile.address ?? ""} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
             </div>
             <div className="flex flex-col gap-3 pt-1 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between lg:col-span-4">
-              <span className="text-xs text-slate-500">National ID (immutable): <span className="font-mono">{profile.nic}</span></span>
+              <span className="text-xs text-slate-500">Aadhaar No. (optional): <span className="font-mono">{maskNic(profile.nic)}</span></span>
               <button type="submit" className="btn-primary w-full sm:w-auto">Save Encrypted Changes</button>
             </div>
           </form>

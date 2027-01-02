@@ -9,9 +9,10 @@ export function maskEmail(email: string): string {
 }
 
 export function maskNic(nic: string | null | undefined): string {
-  if (!nic) return "—";
-  if (nic.length <= 4) return "****";
-  return `${"*".repeat(Math.max(4, nic.length - 4))}${nic.slice(-4)}`;
+  if (!nic || nic.trim().length === 0) return "—";
+  const compact = nic.replace(/\s+/g, "").replace(/-/g, "");
+  if (compact.length <= 4) return "XXXX";
+  return `XXXX-XXXX-${compact.slice(-4)}`;
 }
 
 export function maskPhone(phone: string | null | undefined): string {

@@ -25,7 +25,7 @@ export const signupSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   fullName: z.string().trim().min(2, "Full name is required.").max(120),
-  nic: z.string().trim().min(4, "National ID is required.").max(32),
+  nic: z.string().trim().min(4, "Aadhaar No. must be at least 4 characters.").max(32).optional().or(z.literal("")),
   phone: z.string().trim().min(7, "Phone number is required.").max(24),
   address: z.string().trim().min(4, "Address is required.").max(255),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format."),
@@ -82,6 +82,7 @@ export const walkinSchema = z.object({
   phone: z.string().trim().min(7, "Phone number is required.").max(24),
   fullName: z.string().trim().min(2, "Patient name is required.").max(120),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  nic: z.string().trim().min(4, "Aadhaar No. must be at least 4 characters.").max(32).optional().or(z.literal("")),
 });
 
 export const medicineItemSchema = z.object({

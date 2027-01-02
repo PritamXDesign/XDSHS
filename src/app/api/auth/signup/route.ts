@@ -33,7 +33,8 @@ export async function POST(req: Request) {
   }
 
   const { email, password, fullName, nic, phone, address, dob } = parsed.data;
-  const nicBlindIndex = computeBlindIndex(nic);
+  const nicValue = nic?.trim() || null;
+  const nicBlindIndex = nicValue ? computeBlindIndex(nicValue) : null;
 
   const existingEmail = await prisma.user.findUnique({ where: { email } });
   if (existingEmail) {
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
       patientProfile: {
         create: {
           fullName,
-          nicEncrypted: encryptPii(nic),
+          nicEncrypted: nicValue ? encryptPii(nicValue) : null,
           nicBlindIndex,
           phoneEncrypted: encryptPii(phone),
           phoneBlindIndex: computeBlindIndex(phone),

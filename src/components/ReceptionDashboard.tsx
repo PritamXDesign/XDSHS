@@ -55,7 +55,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
   const [scope, setScope] = useState<"today" | "all">("today");
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
-  const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "" });
+  const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "", nic: "" });
   const [billAppt, setBillAppt] = useState<QueueItem | null>(null);
   const [billForm, setBillForm] = useState({
     consultationFee: "500",
@@ -117,7 +117,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
     const data = await res.json();
     if (!res.ok) { setError(data.error ?? "Could not add walk-in."); return; }
     setMessage(`Walk-in added! Token #${data.tokenNumber}`);
-    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "" }));
+    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "", nic: "" }));
     load();
   }
 
@@ -168,6 +168,7 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
           <input required type="tel" inputMode="tel" placeholder="Phone number first (auto-fills)" className="input" value={form.phone} onChange={(e) => lookupByPhone(e.target.value)} />
           <input required placeholder="Patient full name" className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           <input type="date" className="input" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
+          <input inputMode="numeric" placeholder="Aadhaar No. (optional)" className="input" value={form.nic} onChange={(e) => setForm({ ...form, nic: e.target.value })} />
           <select required className="input" value={form.scheduleId} onChange={(e) => setForm({ ...form, scheduleId: e.target.value })}>
             {schedules.map((s) => (
               <option key={s.id} value={s.id}>

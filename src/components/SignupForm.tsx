@@ -61,7 +61,7 @@ export function SignupForm({
         </Link>
         <h1 className="brand-primary-text text-xl font-semibold sm:text-2xl">Create patient account</h1>
         <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-          Your ID, phone, address, and date of birth are encrypted with AES-256-GCM before storage.
+          Your phone, address, date of birth, and optional Aadhaar No. are encrypted with AES-256-GCM before storage.
         </p>
 
         {error && (
@@ -87,8 +87,8 @@ export function SignupForm({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="nic" className="label">National ID</label>
-              <input id="nic" required className="input" value={form.nic} onChange={(e) => update("nic", e.target.value)} />
+              <label htmlFor="nic" className="label">Aadhaar No. (optional)</label>
+              <input id="nic" inputMode="numeric" placeholder="Optional" className="input" value={form.nic} onChange={(e) => update("nic", e.target.value)} />
             </div>
             <div>
               <label htmlFor="phone" className="label">Phone</label>
