@@ -161,23 +161,29 @@ export function stripHtmlAndScripts(raw: string): string {
     .trim();
 }
 
-export const publicLeadSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z][A-Za-z\s]{1,119}$/),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^[6-9]\d{9}$/),
-  treatment: z.string().trim().max(120).optional().or(z.literal("")),
-  message: z.string().trim().max(500).optional().or(z.literal("")),
-  preferredDateTime: z.string().trim().max(64).optional().or(z.literal("")),
-  preferredDate: z.string().trim().max(64).optional().or(z.literal("")),
-  sourceUrl: z.string().trim().max(300).optional().or(z.literal("")),
-  honeypot: z.string().max(200).optional(),
-  website: z.string().max(200).optional(),
-});
+export const publicLeadSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z][A-Za-z\s]{1,119}$/),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^[6-9]\d{9}$/),
+    treatment: z.string().trim().max(80).optional().or(z.literal("")),
+    message: z.string().trim().max(500).optional().or(z.literal("")),
+    age: z.union([z.string().max(16), z.number()]).optional(),
+    email: z.string().trim().max(255).optional().or(z.literal("")),
+    visitType: z.string().trim().max(64).optional().or(z.literal("")),
+    preferredDateTime: z.string().trim().max(64).optional().or(z.literal("")),
+    preferredDate: z.string().trim().max(64).optional().or(z.literal("")),
+    preferredTime: z.string().trim().max(64).optional().or(z.literal("")),
+    sourceUrl: z.string().trim().max(300).optional().or(z.literal("")),
+    honeypot: z.string().max(200).optional(),
+    website: z.string().max(200).optional(),
+  })
+  .passthrough();
 
 export const updateBillSchema = z.object({
   consultationFee: z.coerce.number().min(0).max(1000000).optional(),

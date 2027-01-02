@@ -29,26 +29,34 @@ function isHttpsRequest(req: Request): boolean {
   }
 }
 
-function getAllowedOrigin(): string | null {
+function getAllowedOrigins(): string[] {
   const raw = process.env.CLINIC_WEBSITE_URL?.trim();
-  if (!raw) return null;
+  if (!raw) return [];
   try {
     const parsed = new URL(raw);
     if (process.env.NODE_ENV === "production" && parsed.protocol !== "https:") {
-      return null;
+      return [];
     }
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.origin;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return [];
     }
+    const origins = new Set<string>([parsed.origin]);
+    const host = parsed.hostname.toLowerCase();
+    const portPart = parsed.port ? `:${parsed.port}` : "";
+    if (host.startsWith("www.")) {
+      origins.add(`${parsed.protocol}//${host.slice(4)}${portPart}`);
+    } else if (host.includes(".") && host !== "localhost") {
+      origins.add(`${parsed.protocol}//www.${host}${portPart}`);
+    }
+    return Array.from(origins);
   } catch {
-    return null;
+    return [];
   }
-  return null;
 }
 
 function buildCorsHeaders(req: Request): { headers: Record<string, string>; originAllowed: boolean } {
   const requestOrigin = req.headers.get("origin");
-  const allowedOrigin = getAllowedOrigin();
+  const allowedOrigins = getAllowedOrigins();
   const base: Record<string, string> = {
     Vary: "Origin",
     "Cache-Control": "no-store",
@@ -58,11 +66,11 @@ function buildCorsHeaders(req: Request): { headers: Record<string, string>; orig
     return { headers: base, originAllowed: true };
   }
 
-  if (allowedOrigin && requestOrigin === allowedOrigin) {
+  if (allowedOrigins.includes(requestOrigin)) {
     return {
       headers: {
         ...base,
-        "Access-Control-Allow-Origin": allowedOrigin,
+        "Access-Control-Allow-Origin": requestOrigin,
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
       },
@@ -71,6 +79,16 @@ function buildCorsHeaders(req: Request): { headers: Record<string, string>; orig
   }
 
   return { headers: base, originAllowed: false };
+}
+
+function normalizeTreatmentKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\b(treatment|therapy|procedure|service|checkup|consultation|dental|and)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bs\b/g, "")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 function sanitizeSourceUrl(raw: string | undefined): string | null {
@@ -208,55 +226,60 @@ export async function POST(req: Request) {
 
   const sanitizedName = stripHtmlAndScripts(parsed.data.name).replace(/\s+/g, " ");
   const sanitizedMessage = stripHtmlAndScripts(parsed.data.message ?? "").slice(0, 500);
-  const requestedTreatment = stripHtmlAndScripts(parsed.data.treatment ?? "");
+  const requestedTreatment = stripHtmlAndScripts(parsed.data.treatment ?? "").slice(0, 80);
   const sourceUrl = sanitizeSourceUrl(parsed.data.sourceUrl);
 
-  // Strict treatment allowlist: must match an enabled clinic treatment or "Other" / "Other / Not Sure"
-  let matchedTreatment: { id: string | null; name: string; price: number } | null = null;
+  // Accept any sanitized free-text treatment (up to 80 chars).
+  // Link to an enabled clinic treatment if it matches closely for billing pre-fill.
+  let matchedTreatment: { id: string | null; name: string; price: number | null } | null = null;
   if (requestedTreatment) {
     const lower = requestedTreatment.toLowerCase();
-    if (lower === "other" || lower === "other / not sure") {
-      matchedTreatment = { id: null, name: "Other / Not Sure", price: 0 };
-    } else {
-      const enabled = await prisma.treatment.findFirst({
-        where: {
-          isActive: true,
-          name: { equals: requestedTreatment, mode: "insensitive" },
-        },
-        select: { id: true, name: true, startingPrice: true },
+    const normReq = normalizeTreatmentKey(requestedTreatment);
+    const enabledList = await prisma.treatment.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, startingPrice: true },
+    });
+
+    const exactMatch = enabledList.find((t) => t.name.trim().toLowerCase() === lower);
+    const closeMatch =
+      exactMatch ??
+      enabledList.find((t) => {
+        const normT = normalizeTreatmentKey(t.name);
+        return (
+          normT.length >= 3 &&
+          normReq.length >= 3 &&
+          (normT === normReq || normReq.includes(normT) || normT.includes(normReq))
+        );
       });
-      if (!enabled) {
-        await logAudit({
-          action: "WEBSITE_LEAD_FAILED",
-          resourceType: "WEBSITE_FORM",
-          outcome: "DENIED",
-          ipPrefix,
-        });
-        return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
-      }
-      matchedTreatment = {
-        id: enabled.id,
-        name: enabled.name,
-        price: enabled.startingPrice,
-      };
-    }
+
+    matchedTreatment = closeMatch
+      ? {
+          id: closeMatch.id,
+          name: requestedTreatment,
+          price: closeMatch.startingPrice,
+        }
+      : {
+          id: null,
+          name: requestedTreatment,
+          price: null,
+        };
   }
 
-  // Resolve target date (preferred date/time if valid, otherwise today)
+  // Resolve target date; invalid or past dates are clamped to today (never rejected).
+  const today = new Date();
+  const todayStart = new Date(today);
+  todayStart.setHours(0, 0, 0, 0);
+
   const rawDate = parsed.data.preferredDateTime || parsed.data.preferredDate || "";
-  let targetDate = new Date();
+  const rawTime = parsed.data.preferredTime?.trim() || "";
+  let targetDate = new Date(today);
   if (rawDate) {
-    const candidate = new Date(rawDate);
-    if (Number.isNaN(candidate.getTime())) {
-      await logAudit({
-        action: "WEBSITE_LEAD_FAILED",
-        resourceType: "WEBSITE_FORM",
-        outcome: "DENIED",
-        ipPrefix,
-      });
-      return NextResponse.json({ ok: false, error: GENERIC_ERROR }, { status: 400, headers });
+    const combined =
+      rawTime && !rawDate.includes("T") ? `${rawDate} ${rawTime}` : rawDate;
+    const candidate = new Date(combined);
+    if (!Number.isNaN(candidate.getTime())) {
+      targetDate = candidate.getTime() < todayStart.getTime() ? new Date(today) : candidate;
     }
-    targetDate = candidate;
   }
   const dayStart = new Date(targetDate);
   dayStart.setHours(0, 0, 0, 0);
