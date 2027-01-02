@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
+import { Clock, ExternalLink, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession, roleHomePath } from "@/lib/auth";
 import { getClinicConfig, isSoloEdition } from "@/lib/edition";
@@ -46,10 +46,26 @@ export default async function LandingPage() {
     return (
       <div className="flex min-h-[100dvh] flex-col">
         <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-4 py-3 sm:px-6 sm:py-4">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
             <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
-              <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
+              <ClinicBrand
+                clinicName={clinic.clinicName}
+                logoUrl={clinic.clinicLogoUrl}
+                mobileEmblemUrl={clinic.clinicEmblemUrl}
+              />
             </Link>
+            {clinic.clinicWebsiteUrl && (
+              <a
+                href={clinic.clinicWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-current/30 bg-white/10 px-3 text-xs font-medium whitespace-nowrap transition hover:bg-white/20 sm:px-4 sm:text-sm"
+              >
+                <span className="sm:hidden">Visit Website</span>
+                <span className="hidden sm:inline">Visit Clinic Website</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+              </a>
+            )}
           </div>
         </header>
 
@@ -93,19 +109,7 @@ export default async function LandingPage() {
 
         <footer className="border-t border-slate-200 bg-white/80 py-6">
           <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-            <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
-              <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
-              {clinic.clinicWebsiteUrl && (
-                <a
-                  href={clinic.clinicWebsiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="brand-link font-medium hover:underline"
-                >
-                  Go to Website
-                </a>
-              )}
-            </span>
+            <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
             <span>Powered by Smart Health Solution &middot; XD Studio</span>
           </div>
         </footer>
@@ -118,10 +122,26 @@ export default async function LandingPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-start px-4 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
-            <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
+            <ClinicBrand
+              clinicName={clinic.clinicName}
+              logoUrl={clinic.clinicLogoUrl}
+              mobileEmblemUrl={clinic.clinicEmblemUrl}
+            />
           </Link>
+          {clinic.clinicWebsiteUrl && (
+            <a
+              href={clinic.clinicWebsiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-current/30 bg-white/10 px-3 text-xs font-medium whitespace-nowrap transition hover:bg-white/20 sm:px-4 sm:text-sm"
+            >
+              <span className="sm:hidden">Visit Website</span>
+              <span className="hidden sm:inline">Visit Clinic Website</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            </a>
+          )}
         </div>
       </header>
 
@@ -167,19 +187,7 @@ export default async function LandingPage() {
 
       <footer className="border-t border-slate-200 bg-white/80 py-6">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-          <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
-            <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
-            {clinic.clinicWebsiteUrl && (
-              <a
-                href={clinic.clinicWebsiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="brand-link font-medium hover:underline"
-              >
-                Go to Website
-              </a>
-            )}
-          </span>
+          <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
           <span>Powered by Smart Health Solution &middot; XD Studio</span>
         </div>
       </footer>

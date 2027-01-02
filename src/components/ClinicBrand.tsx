@@ -3,11 +3,13 @@ import { ShieldCheck } from "lucide-react";
 export function ClinicBrand({
   clinicName,
   logoUrl,
+  mobileEmblemUrl = null,
   size = "md",
   onDark = true,
 }: {
   clinicName: string;
   logoUrl: string | null;
+  mobileEmblemUrl?: string | null;
   size?: "sm" | "md" | "lg" | "xl";
   onDark?: boolean;
 }) {
@@ -17,15 +19,16 @@ export function ClinicBrand({
       ? "h-[60px] sm:h-[72px]"
       : size === "lg"
         ? "h-[40px] sm:h-[48px]"
-        : "h-[30px] sm:h-[36px]";
+        : "h-[32px] sm:h-[36px]";
   const imgMaxWidthClass = size === "xl" ? "max-w-full" : "max-w-[240px]";
 
-  if (logoUrl) {
+  if (logoUrl || mobileEmblemUrl) {
     // Use the dark-text wordmark directly on white cards (login/signup) when available.
-    const isDantvedaWhiteWordmark = logoUrl === "/images/dantveda-wordmark.png";
+    const effectiveLogoUrl = logoUrl ?? mobileEmblemUrl!;
+    const isDantvedaWhiteWordmark = effectiveLogoUrl === "/images/dantveda-wordmark.png";
     const resolvedSrc = !onDark && isDantvedaWhiteWordmark
       ? "/images/dantveda-wordmark-dark.png"
-      : logoUrl;
+      : effectiveLogoUrl;
     const useDarkPill = !onDark && !isDantvedaWhiteWordmark;
 
     return (
@@ -36,11 +39,19 @@ export function ClinicBrand({
             : "inline-flex max-w-full shrink-0 items-center"
         }
       >
+        {mobileEmblemUrl && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={mobileEmblemUrl}
+            alt={clinicName}
+            className="h-[36px] w-auto object-contain sm:hidden"
+          />
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={resolvedSrc}
           alt={clinicName}
-          className={`${imgHeightClass} w-auto ${imgMaxWidthClass} object-contain`}
+          className={`${imgHeightClass} w-auto ${imgMaxWidthClass} object-contain ${mobileEmblemUrl ? "hidden sm:block" : ""}`}
         />
       </span>
     );
