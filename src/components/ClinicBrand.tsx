@@ -16,21 +16,26 @@ export function ClinicBrand({
     size === "lg" ? "h-[40px] sm:h-[48px]" : "h-[30px] sm:h-[36px]";
 
   if (logoUrl) {
-    // On dark headers (default), show transparent/white wordmarks directly.
-    // On light cards/print surfaces, wrap in a subtle primary pill so white text stays legible.
+    // Use the dark-text wordmark directly on white cards (login/signup) when available.
+    const isDantvedaWhiteWordmark = logoUrl === "/images/dantveda-wordmark.png";
+    const resolvedSrc = !onDark && isDantvedaWhiteWordmark
+      ? "/images/dantveda-wordmark-dark.png"
+      : logoUrl;
+    const useDarkPill = !onDark && !isDantvedaWhiteWordmark;
+
     return (
       <span
         className={
-          onDark
-            ? "inline-flex shrink-0 items-center"
-            : "brand-primary-bg inline-flex shrink-0 items-center rounded-xl px-3 py-1.5 shadow-sm"
+          useDarkPill
+            ? "brand-primary-bg inline-flex shrink-0 items-center rounded-xl px-3 py-1.5 shadow-sm"
+            : "inline-flex shrink-0 items-center"
         }
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={logoUrl}
+          src={resolvedSrc}
           alt={clinicName}
-          className={`${imgHeightClass} w-auto max-w-[220px] object-contain`}
+          className={`${imgHeightClass} w-auto max-w-[240px] object-contain`}
         />
       </span>
     );
