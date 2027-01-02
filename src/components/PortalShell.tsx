@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { ClinicBrand } from "./ClinicBrand";
 
@@ -22,7 +22,6 @@ interface PortalShellProps {
 }
 
 export function PortalShell({
-  roleLabel,
   displayName,
   csrfToken,
   navItems,
@@ -31,6 +30,7 @@ export function PortalShell({
   children,
 }: PortalShellProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleLogout() {
@@ -53,20 +53,25 @@ export function PortalShell({
           <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link href="/" className="flex min-h-[44px] min-w-0 items-center gap-2 text-current">
               <ClinicBrand clinicName={clinicName} logoUrl={clinicLogoUrl} size="sm" />
-              <span className="brand-accent-badge shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
-                {roleLabel}
-              </span>
             </Link>
-            <nav className="hidden items-center gap-1 md:flex">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="inline-flex min-h-[40px] items-center rounded-xl px-3 py-1.5 text-sm font-medium opacity-90 transition hover:bg-white/15 hover:opacity-100"
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <nav className="hidden items-center gap-1.5 md:flex">
+              {navItems.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`inline-flex min-h-[40px] items-center rounded-xl px-3.5 py-1.5 text-sm transition ${
+                      isActive
+                        ? "brand-accent-badge font-semibold shadow-sm"
+                        : "font-medium opacity-90 hover:bg-white/15 hover:opacity-100"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -75,7 +80,12 @@ export function PortalShell({
             </span>
             <Link
               href="/settings"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-current/25 bg-white/10 px-3 py-2 text-xs font-medium transition hover:bg-white/20 sm:px-3.5 sm:text-sm"
+              aria-current={pathname === "/settings" ? "page" : undefined}
+              className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-3 py-2 text-xs transition sm:px-3.5 sm:text-sm ${
+                pathname === "/settings"
+                  ? "brand-accent-badge font-semibold shadow-sm"
+                  : "border border-current/25 bg-white/10 font-medium hover:bg-white/20"
+              }`}
             >
               Settings
             </Link>

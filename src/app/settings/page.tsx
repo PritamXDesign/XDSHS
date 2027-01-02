@@ -19,7 +19,6 @@ export default async function SettingsPage() {
       clinicLogoUrl={clinic.clinicLogoUrl}
       navItems={[
         { label: "Back to Portal", href: roleHomePath(session.role) },
-        { label: "Settings", href: "/settings" },
       ]}
     >
       <div className="mx-auto max-w-4xl space-y-6">
