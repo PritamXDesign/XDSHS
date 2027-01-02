@@ -111,9 +111,10 @@ Customize any deployment using optional environment variables injected server-si
 
 | Variable | Description |
 | --- | --- |
-| `CLINIC_NAME` | Clinic display name (used in header, browser tab title, login, portals, and printouts) |
+| `CLINIC_NAME` | Clinic display name (used in header, browser tab title, login, portals, footer, and printouts) |
 | `CLINIC_LOGO_URL` | Optional navbar/header logo URL (`https://`, `http://`, or relative `/path`) |
-| `CLINIC_EMBLEM_URL` | Optional square emblem shown above the doctor's name on the solo clinic home page |
+| `CLINIC_EMBLEM_URL` | Optional square emblem shown in the mobile header (`<640px`, `36px` tall) and above the doctor's name on the solo clinic home page |
+| `CLINIC_WEBSITE_URL` | Optional clinic website URL (`https://` or `http://`) for the **Visit Clinic Website** (**Visit Website** on mobile) header button; hidden when unset |
 | `CLINIC_COLOR_PRIMARY` | Main brand hex color (header, primary buttons, headings, links, `theme-color` meta) |
 | `CLINIC_COLOR_ACCENT` | Accent hex color (highlights, badges, active states, queue token numbers) |
 | `CLINIC_COLOR_BG` | Page background tint hex color |
@@ -123,14 +124,18 @@ Customize any deployment using optional environment variables injected server-si
 CLINIC_NAME="Dantveda Clinic"
 CLINIC_LOGO_URL="/images/dantveda-wordmark.png"
 CLINIC_EMBLEM_URL="/images/dantveda-emblem.png"
+CLINIC_WEBSITE_URL="https://dantveda.in"
 CLINIC_COLOR_PRIMARY="#2C3E50"
 CLINIC_COLOR_ACCENT="#F4D07D"
 CLINIC_COLOR_BG="#FFF8E7"
 ```
 
-When unset, the app falls back to the default **Smart Health Solution by XD Studio** theme and always displays a subtle `Powered by Smart Health Solution · XD Studio` line in footers and on printed documents.
+When unset, the app falls back to the default **Smart Health Solution by XD Studio** theme.
 
-**Logo sizing:** Header renders at `30–36px` height, Login card at `40–48px`, and Create Patient Account (`/signup`) card at `60–72px` (2× larger, `max-w-full`, aspect ratio preserved). For Dantveda Clinic, white cards automatically display `/images/dantveda-wordmark-dark.png`. Clinics without a logo keep the shield icon + clinic name fallback.
+**Header, logo & footer:**
+- **Header:** Full logo (`36px` height) on tablet/desktop (`≥640px`), `CLINIC_EMBLEM_URL` (`36px` height) on mobile (`<640px`, falling back to full logo capped at `32px`), and **Visit Clinic Website** (**Visit Website** on mobile) when `CLINIC_WEBSITE_URL` is set. No Sign In button in the header.
+- **Logo sizing on auth cards:** Login card renders at `40–48px`, Create Patient Account (`/signup`) card at `60–72px` (`max-w-full`, aspect ratio preserved). For Dantveda Clinic, white cards automatically display `/images/dantveda-wordmark-dark.png`. Clinics without a logo keep the shield icon + clinic name fallback.
+- **Footer (all pages):** Dynamic-year copyright left (`© {year} {CLINIC_NAME} · © {year} Pritamxdesign`, or `© {year} Pritamxdesign` without a custom clinic name) and `Smart Health Solution · Powered by XD Studio` right.
 
 ---
 
@@ -146,7 +151,7 @@ When unset, the app falls back to the default **Smart Health Solution by XD Stud
 | Prescriptions, templates & print/PDF | Enabled | Enabled |
 | Billing, payment modes & revenue reports (`/reports`) | Enabled | Enabled |
 | Patient timeline, follow-ups & WhatsApp links | Enabled | Enabled |
-| Landing page (`/`) | Multi-doctor platform landing | Single doctor, clinic name, hours, Book CTA |
+| Landing page (`/`) | **Sign In** (or **Open Portal**) + **Add New Patient** | Single doctor, clinic name, hours, **Sign In** (or **Open Portal**) + **Add New Patient** |
 | Patient portal (`/patient`) | Choose doctor/specialty & book | Direct booking with the single doctor |
 
 ---
@@ -159,7 +164,7 @@ When unset, the app falls back to the default **Smart Health Solution by XD Stud
 - **Staff deactivation & limits:** Deactivating a receptionist or doctor sets `isActive = false` and revokes all sessions immediately without deleting historical records, prescriptions, bills, or appointments. Deactivated doctors are hidden from new bookings and walk-ins while existing future appointments remain visible to Admin. Deactivated receptionists do not count toward `MAX_RECEPTIONISTS`.
 - **Optional Aadhaar No.:** Patient signup and walk-in forms accept empty Aadhaar No. without duplicate errors. When provided, it is encrypted with AES-256-GCM, checked for duplicates via blind index, and masked (`XXXX-XXXX-1234`) everywhere displayed.
 - **Account settings (`/settings`):** Admin, Doctor, and Receptionist can update their own email and password (requires current password, CSRF, rate-limiting/lockout, and writes `EMAIL_CHANGED` / `PASSWORD_CHANGED` audit entries with actor ID only).
-- **Password field UX:** All password inputs include show/hide (eye). Signup, change password, reset password, and staff creation also include crypto-secure auto-generate + copy (`crypto.getRandomValues`, never `Math.random`). Login shows eye only.
+- **Password field UX:** All password inputs include show/hide (eye) with inline right padding (`92px` with generate, `52px` eye-only) so icons never overlap text. Signup, change password, reset password, and **Add Receptionist** (**Set Password**, placeholder-only with helper text) also include crypto-secure auto-generate + copy (`crypto.getRandomValues`, never `Math.random`, tooltip `"Generate Password"`). Login shows eye only.
 - **WhatsApp-ready messages:** Generates `wa.me` links for booking confirmation, token number, prescription ready, and follow-up reminder (manual send only; no WhatsApp API key).
 
 ### Performance
