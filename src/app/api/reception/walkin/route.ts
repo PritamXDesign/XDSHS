@@ -7,6 +7,7 @@ import { computeBlindIndex, encryptPii } from "@/lib/crypto";
 import { hashPassword } from "@/lib/password";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { walkinSchema } from "@/lib/validation";
+import { OTHER_TREATMENT_LABEL, OTHER_TREATMENT_VALUE } from "@/lib/treatments";
 
 export async function POST(req: Request) {
   const allowed = isSoloEdition() ? ["DOCTOR", "RECEPTIONIST"] as const : ["ADMIN", "DOCTOR", "RECEPTIONIST"] as const;
@@ -22,10 +23,26 @@ export async function POST(req: Request) {
     );
   }
 
-  const { scheduleId, phone, fullName, dob, nic } = parsed.data;
+  const { scheduleId, phone, fullName, dob, nic, treatmentId, treatmentName } = parsed.data;
   const phoneBlindIndex = computeBlindIndex(phone);
   const nicValue = nic?.trim() || null;
   const nicBlindIndex = nicValue ? computeBlindIndex(nicValue) : null;
+
+  let snapshotTreatmentId: string | null = null;
+  let snapshotTreatmentName: string | null = null;
+  let snapshotTreatmentPrice: number | null = null;
+
+  if (treatmentId === OTHER_TREATMENT_VALUE || treatmentName === OTHER_TREATMENT_LABEL) {
+    snapshotTreatmentName = OTHER_TREATMENT_LABEL;
+    snapshotTreatmentPrice = 0;
+  } else if (treatmentId) {
+    const t = await prisma.treatment.findUnique({ where: { id: treatmentId } });
+    if (t && t.isActive) {
+      snapshotTreatmentId = t.id;
+      snapshotTreatmentName = t.name;
+      snapshotTreatmentPrice = t.startingPrice;
+    }
+  }
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -96,6 +113,9 @@ export async function POST(req: Request) {
           source: "WALKIN",
           status: "ARRIVED",
           arrivedAt: new Date(),
+          treatmentId: snapshotTreatmentId,
+          treatmentName: snapshotTreatmentName,
+          treatmentPrice: snapshotTreatmentPrice,
         },
         include: {
           patient: { select: { id: true, fullName: true } },

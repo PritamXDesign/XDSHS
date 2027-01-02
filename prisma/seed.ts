@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/password";
 import { encryptPii, computeBlindIndex } from "../src/lib/crypto";
 import { passwordSchema } from "../src/lib/validation";
+import { getStarterTreatments } from "../src/lib/treatments";
 
 const prisma = new PrismaClient();
 
@@ -73,6 +74,25 @@ async function main() {
       update: { name: s.name },
       create: s,
     });
+  }
+
+  // Seed starter treatments ONLY once on initial setup when CLINIC_TYPE is set.
+  // After first setup, the clinic owns and manages its treatment list via settings.
+  const starterTreatments = getStarterTreatments(process.env.CLINIC_TYPE);
+  if (starterTreatments.length > 0) {
+    const existingTreatments = await prisma.treatment.count();
+    if (existingTreatments === 0) {
+      await prisma.treatment.createMany({
+        data: starterTreatments.map((t, index) => ({
+          name: t.name,
+          startingPrice: t.startingPrice,
+          priceLabel: t.priceLabel || null,
+          sortOrder: index,
+          isActive: true,
+        })),
+      });
+      console.log(`Seeded ${starterTreatments.length} starter treatments for CLINIC_TYPE=${process.env.CLINIC_TYPE}.`);
+    }
   }
 
   const edition = process.env.EDITION?.trim().toLowerCase() === "solo" ? "solo" : "hospital";

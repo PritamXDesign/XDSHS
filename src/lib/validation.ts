@@ -68,6 +68,8 @@ export const createScheduleSchema = z.object({
 
 export const bookAppointmentSchema = z.object({
   scheduleId: z.string().cuid(),
+  treatmentId: z.string().max(64).optional().nullable(),
+  treatmentName: z.string().trim().max(120).optional().nullable(),
 });
 
 export const appointmentStatusSchema = z.object({
@@ -83,6 +85,8 @@ export const walkinSchema = z.object({
   fullName: z.string().trim().min(2, "Patient name is required.").max(120),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   nic: z.string().trim().min(4, "Aadhaar No. must be at least 4 characters.").max(32).optional().or(z.literal("")),
+  treatmentId: z.string().max(64).optional().nullable(),
+  treatmentName: z.string().trim().max(120).optional().nullable(),
 });
 
 export const medicineItemSchema = z.object({
@@ -112,10 +116,35 @@ export const createBillSchema = z.object({
   appointmentId: z.string().cuid(),
   consultationFee: z.coerce.number().min(0).max(1000000),
   procedureCharges: z.coerce.number().min(0).max(1000000).default(0),
+  treatmentName: z.string().trim().max(120).optional().nullable(),
+  treatmentPrice: z.coerce.number().min(0).max(1000000).optional().nullable(),
   discount: z.coerce.number().min(0).max(1000000).default(0),
   paidAmount: z.coerce.number().min(0).max(1000000).default(0),
   paymentMode: z.enum(["CASH", "UPI", "CARD", "ONLINE"]).optional().nullable(),
   paymentReference: z.string().trim().max(120).optional().nullable(),
+});
+
+export const treatmentSchema = z.object({
+  name: z.string().trim().min(2, "Treatment name is required.").max(120),
+  priceLabel: z.string().trim().max(60).optional().or(z.literal("")),
+  startingPrice: z.coerce.number().min(0).max(10000000).optional().default(0),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const updateTreatmentSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  priceLabel: z.string().trim().max(60).optional().nullable(),
+  startingPrice: z.coerce.number().min(0).max(10000000).optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.coerce.number().int().min(0).optional(),
+});
+
+export const reorderTreatmentsSchema = z.object({
+  orderedIds: z.array(z.string().cuid()).min(1).max(200),
+});
+
+export const doctorTreatmentsSchema = z.object({
+  treatmentIds: z.array(z.string().cuid()).max(200),
 });
 
 export const updateBillSchema = z.object({

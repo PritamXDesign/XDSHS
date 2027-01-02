@@ -76,12 +76,17 @@ export async function POST(req: Request) {
   const balanceAmount = Math.max(0, totalAmount - paidAmount);
   const status = paidAmount >= totalAmount && totalAmount > 0 ? "PAID" : paidAmount > 0 ? "PARTIAL" : "UNPAID";
 
+  const treatmentName = parsed.data.treatmentName ?? appt.treatmentName ?? null;
+  const treatmentPrice = parsed.data.treatmentPrice ?? appt.treatmentPrice ?? null;
+
   const bill = await prisma.$transaction(async (tx) => {
     const saved = await tx.bill.upsert({
       where: { appointmentId: appt.id },
       update: {
         consultationFee: parsed.data.consultationFee,
         procedureCharges: parsed.data.procedureCharges,
+        treatmentName,
+        treatmentPrice,
         discount: parsed.data.discount,
         totalAmount,
         paidAmount,
@@ -97,6 +102,8 @@ export async function POST(req: Request) {
         doctorId: appt.schedule.doctorId,
         consultationFee: parsed.data.consultationFee,
         procedureCharges: parsed.data.procedureCharges,
+        treatmentName,
+        treatmentPrice,
         discount: parsed.data.discount,
         totalAmount,
         paidAmount,

@@ -3,6 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, UserPlus } from "lucide-react";
+import {
+  OTHER_TREATMENT_LABEL,
+  OTHER_TREATMENT_VALUE,
+  formatTreatmentOptionLabel,
+} from "@/lib/treatments";
+
+interface Treatment {
+  id: string;
+  name: string;
+  priceLabel: string | null;
+  startingPrice: number;
+}
 
 interface QueueItem {
   id: string;
@@ -10,9 +22,12 @@ interface QueueItem {
   source: string;
   status: string;
   paymentStatus: string;
+  treatmentId?: string | null;
+  treatmentName?: string | null;
+  treatmentPrice?: number | null;
   patient: { id: string; fullName: string; phoneMasked: string };
   schedule: { id: string; title: string; scheduledAt: string; doctor: { fullName: string } };
-  bill: { id: string; totalAmount: number; paidAmount: number; balanceAmount: number; status: string } | null;
+  bill: { id: string; totalAmount: number; paidAmount: number; balanceAmount: number; treatmentName?: string | null; treatmentPrice?: number | null; status: string } | null;
 }
 
 interface Schedule {
@@ -52,14 +67,16 @@ function statusBadgeClass(status: string): string {
 export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [treatments, setTreatments] = useState<Treatment[]>([]);
   const [scope, setScope] = useState<"today" | "all">("today");
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
-  const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "", nic: "" });
+  const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "", nic: "", treatmentId: "" });
   const [billAppt, setBillAppt] = useState<QueueItem | null>(null);
   const [billForm, setBillForm] = useState({
     consultationFee: "500",
     procedureCharges: "0",
+    treatmentName: "",
     discount: "0",
     paidAmount: "500",
     paymentMode: "CASH",
@@ -69,11 +86,13 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [q, s] = await Promise.all([
+    const [q, s, t] = await Promise.all([
       fetch(`/api/reception/queue?scope=${scope}`).then((r) => r.json()),
       fetch("/api/schedules").then((r) => r.json()),
+      fetch("/api/treatments?scope=booking").then((r) => r.json()),
     ]);
     setQueue(q.queue ?? []);
+    setTreatments(t.treatments ?? []);
     const list: Schedule[] = s.schedules ?? [];
     setSchedules(list);
     setForm((prev) => ({ ...prev, scheduleId: prev.scheduleId || list[0]?.id || "" }));
@@ -112,12 +131,16 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
     const res = await fetch("/api/reception/walkin", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        ...form,
+        treatmentId: form.treatmentId || undefined,
+        treatmentName: form.treatmentId === OTHER_TREATMENT_VALUE ? OTHER_TREATMENT_LABEL : undefined,
+      }),
     });
     const data = await res.json();
     if (!res.ok) { setError(data.error ?? "Could not add walk-in."); return; }
     setMessage(`Walk-in added! Token #${data.tokenNumber}`);
-    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "", nic: "" }));
+    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "", nic: "", treatmentId: "" }));
     load();
   }
 
@@ -141,6 +164,8 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
         appointmentId: billAppt.id,
         consultationFee: Number(billForm.consultationFee),
         procedureCharges: Number(billForm.procedureCharges),
+        treatmentName: billForm.treatmentName || null,
+        treatmentPrice: billAppt.treatmentPrice ?? null,
         discount: Number(billForm.discount),
         paidAmount: Number(billForm.paidAmount),
         paymentMode: billForm.paymentMode,
@@ -176,6 +201,17 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
               </option>
             ))}
           </select>
+          {treatments.length > 0 && (
+            <select aria-label="Treatment" className="input" value={form.treatmentId} onChange={(e) => setForm({ ...form, treatmentId: e.target.value })}>
+              <option value="">Select treatment (optional)</option>
+              {treatments.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {formatTreatmentOptionLabel(t)}
+                </option>
+              ))}
+              <option value={OTHER_TREATMENT_VALUE}>{OTHER_TREATMENT_LABEL}</option>
+            </select>
+          )}
           <button type="submit" className="btn-primary w-full">Issue Walk-In Token</button>
         </form>
 
@@ -236,6 +272,14 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                 </div>
                 <div className="mt-1 text-xs text-slate-500">
                   {item.schedule.title} · {item.patient.phoneMasked}
+                  {item.treatmentName ? (
+                    <span className="ml-2 inline-block rounded bg-teal-50 px-2 py-0.5 font-medium text-teal-800">
+                      {item.treatmentName}
+                      {typeof item.treatmentPrice === "number" && item.treatmentPrice > 0
+                        ? ` · ₹${item.treatmentPrice.toLocaleString("en-IN")}`
+                        : ""}
+                    </span>
+                  ) : null}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -251,11 +295,18 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
                 </select>
                 <button
                   onClick={() => {
+                    const prefillProc = item.treatmentPrice && item.treatmentPrice > 0 ? item.treatmentPrice : 0;
+                    const consult = Number(billForm.consultationFee || 500);
                     setBillAppt(item);
-                    setBillForm((prev) => ({
-                      ...prev,
-                      paidAmount: String(item.bill?.paidAmount ?? prev.consultationFee),
-                    }));
+                    setBillForm({
+                      consultationFee: String(consult),
+                      procedureCharges: String(prefillProc),
+                      treatmentName: item.treatmentName ?? item.bill?.treatmentName ?? "",
+                      discount: "0",
+                      paidAmount: String(item.bill?.paidAmount ?? (consult + prefillProc)),
+                      paymentMode: "CASH",
+                      paymentReference: "",
+                    });
                   }}
                   className="btn-secondary min-h-[40px] py-1.5 text-xs"
                 >
@@ -279,6 +330,14 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <form onSubmit={submitBill} className="card w-full max-w-md space-y-3.5 p-5">
             <h3 className="text-base font-semibold">Bill — {billAppt.patient.fullName} (Token #{billAppt.tokenNumber})</h3>
+            {billForm.treatmentName && (
+              <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-900">
+                Treatment: <strong>{billForm.treatmentName}</strong>
+                {typeof billAppt.treatmentPrice === "number" && billAppt.treatmentPrice > 0
+                  ? ` (starting ₹${billAppt.treatmentPrice.toLocaleString("en-IN")} pre-filled below — editable)`
+                  : ""}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label">Consultation Fee</label>

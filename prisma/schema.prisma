@@ -72,8 +72,36 @@ model DoctorProfile {
   prescriptionTemplates PrescriptionTemplate[]
   bills                 Bill[]
   followUps             FollowUpReminder[]
+  doctorTreatments      DoctorTreatment[]
 
   @@index([specialtyId])
+}
+
+model Treatment {
+  id            String   @id @default(cuid())
+  name          String
+  priceLabel    String?
+  startingPrice Float    @default(0)
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  doctorTreatments DoctorTreatment[]
+
+  @@index([isActive, sortOrder])
+}
+
+model DoctorTreatment {
+  doctorId    String
+  treatmentId String
+  createdAt   DateTime @default(now())
+
+  doctor    DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  treatment Treatment     @relation(fields: [treatmentId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, treatmentId])
+  @@index([treatmentId])
 }
 
 model ReceptionistProfile {
@@ -133,10 +161,13 @@ model Appointment {
   patientId     String
   scheduleId    String
   queueNumber   Int
-  source        String    @default("ONLINE") // "ONLINE" | "WALKIN"
-  status        String    @default("BOOKED") // "BOOKED" | "ARRIVED" | "IN_CONSULTATION" | "DONE" | "NO_SHOW" | "CANCELLED"
-  paymentStatus String    @default("UNPAID") // "UNPAID" | "PARTIAL" | "PAID"
-  arrivedAt     DateTime?
+  source         String    @default("ONLINE") // "ONLINE" | "WALKIN"
+  status         String    @default("BOOKED") // "BOOKED" | "ARRIVED" | "IN_CONSULTATION" | "DONE" | "NO_SHOW" | "CANCELLED"
+  paymentStatus  String    @default("UNPAID") // "UNPAID" | "PARTIAL" | "PAID"
+  treatmentId    String?
+  treatmentName  String?
+  treatmentPrice Float?
+  arrivedAt      DateTime?
   completedAt   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -197,6 +228,8 @@ model Bill {
   doctorId         String
   consultationFee  Float     @default(0)
   procedureCharges Float     @default(0)
+  treatmentName    String?
+  treatmentPrice   Float?
   discount         Float     @default(0)
   totalAmount      Float     @default(0)
   paidAmount       Float     @default(0)

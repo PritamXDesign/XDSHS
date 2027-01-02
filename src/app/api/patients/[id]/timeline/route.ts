@@ -58,6 +58,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
       source: a.source,
       status: a.status,
       paymentStatus: a.paymentStatus,
+      treatmentName: a.treatmentName,
+      treatmentPrice: a.treatmentPrice,
       schedule: a.schedule,
       bill: a.bill,
       prescription:

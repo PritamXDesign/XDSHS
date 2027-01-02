@@ -66,7 +66,13 @@ export default async function PrintBillPage({ params }: { params: { id: string }
           <table className="w-full text-sm">
             <tbody className="divide-y divide-slate-100">
               <tr><td className="py-2.5 text-slate-600">Consultation Fee</td><td className="py-2.5 text-right font-medium">₹{bill.consultationFee.toFixed(2)}</td></tr>
-              <tr><td className="py-2.5 text-slate-600">Treatment / Procedure Charges</td><td className="py-2.5 text-right font-medium">₹{bill.procedureCharges.toFixed(2)}</td></tr>
+              <tr>
+                <td className="py-2.5 text-slate-600">
+                  Treatment / Procedure Charges
+                  {bill.treatmentName ? ` (${bill.treatmentName})` : ""}
+                </td>
+                <td className="py-2.5 text-right font-medium">₹{bill.procedureCharges.toFixed(2)}</td>
+              </tr>
               <tr><td className="py-2.5 text-slate-600">Discount</td><td className="py-2.5 text-right font-medium text-emerald-700">-₹{bill.discount.toFixed(2)}</td></tr>
               <tr className="border-t-2 border-slate-200 font-semibold text-slate-900"><td className="py-3">Total</td><td className="py-3 text-right">₹{bill.totalAmount.toFixed(2)}</td></tr>
               <tr><td className="py-2 text-slate-600">Paid</td><td className="py-2 text-right font-medium">₹{bill.paidAmount.toFixed(2)}</td></tr>

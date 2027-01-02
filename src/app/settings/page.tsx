@@ -1,14 +1,18 @@
 import { requirePageRole, roleHomePath } from "@/lib/auth";
-import { getClinicConfig } from "@/lib/edition";
+import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { PortalShell } from "@/components/PortalShell";
 import { ChangeEmailForm } from "@/components/ChangeEmailForm";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
+import { TreatmentsManager } from "@/components/TreatmentsManager";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const session = await requirePageRole(["ADMIN", "DOCTOR", "RECEPTIONIST", "PATIENT"]);
   const clinic = getClinicConfig();
+  const solo = isSoloEdition();
+  const canManageTreatments = solo ? session.role === "DOCTOR" : session.role === "ADMIN";
+  const canSelectOwnTreatments = !solo && session.role === "DOCTOR";
 
   return (
     <PortalShell
@@ -40,6 +44,13 @@ export default async function SettingsPage() {
           <ChangeEmailForm csrfToken={session.csrfToken} initialEmail={session.email} />
           <ChangePasswordForm csrfToken={session.csrfToken} required={false} />
         </div>
+
+        {canManageTreatments && (
+          <TreatmentsManager csrfToken={session.csrfToken} mode="manage" />
+        )}
+        {canSelectOwnTreatments && (
+          <TreatmentsManager csrfToken={session.csrfToken} mode="doctor-select" />
+        )}
       </div>
     </PortalShell>
   );

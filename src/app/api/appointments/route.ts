@@ -4,6 +4,7 @@ import { requireApiRole } from "@/lib/auth";
 import { logAudit, truncateIp } from "@/lib/audit";
 import { bookAppointmentSchema } from "@/lib/validation";
 import { isSoloEdition } from "@/lib/edition";
+import { OTHER_TREATMENT_LABEL, OTHER_TREATMENT_VALUE } from "@/lib/treatments";
 
 export async function GET(req: Request) {
   const { session, error } = await requireApiRole(
@@ -63,8 +64,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid schedule ID." }, { status: 400 });
   }
 
-  const { scheduleId } = parsed.data;
+  const { scheduleId, treatmentId, treatmentName } = parsed.data;
   const patientId = session.patientId;
+
+  let snapshotTreatmentId: string | null = null;
+  let snapshotTreatmentName: string | null = null;
+  let snapshotTreatmentPrice: number | null = null;
+
+  if (treatmentId === OTHER_TREATMENT_VALUE || treatmentName === OTHER_TREATMENT_LABEL) {
+    snapshotTreatmentName = OTHER_TREATMENT_LABEL;
+    snapshotTreatmentPrice = 0;
+  } else if (treatmentId) {
+    const t = await prisma.treatment.findUnique({ where: { id: treatmentId } });
+    if (t && t.isActive) {
+      snapshotTreatmentId = t.id;
+      snapshotTreatmentName = t.name;
+      snapshotTreatmentPrice = t.startingPrice;
+    }
+  }
 
   try {
     const appointment = await prisma.$transaction(async (tx) => {
@@ -107,6 +124,9 @@ export async function POST(req: Request) {
           scheduleId,
           queueNumber,
           status: "BOOKED",
+          treatmentId: snapshotTreatmentId,
+          treatmentName: snapshotTreatmentName,
+          treatmentPrice: snapshotTreatmentPrice,
         },
         include: {
           schedule: {

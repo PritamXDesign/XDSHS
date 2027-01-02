@@ -19,6 +19,8 @@ interface TimelineData {
     source: string;
     status: string;
     paymentStatus: string;
+    treatmentName?: string | null;
+    treatmentPrice?: number | null;
     schedule: { title: string; scheduledAt: string; doctor: { fullName: string } };
     bill: { id: string; totalAmount: number; paidAmount: number; balanceAmount: number; status: string } | null;
     prescription: {
@@ -112,6 +114,10 @@ export function PatientTimelineClient({
                   </div>
                   <div className="text-xs text-slate-500">
                     {dt} · {a.schedule.doctor.fullName} · {a.source} · {a.status}
+                    {a.treatmentName ? ` · ${a.treatmentName}` : ""}
+                    {a.treatmentName && typeof a.treatmentPrice === "number" && a.treatmentPrice > 0
+                      ? ` (₹${a.treatmentPrice.toLocaleString("en-IN")})`
+                      : ""}
                   </div>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">

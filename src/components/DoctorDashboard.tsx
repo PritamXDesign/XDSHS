@@ -20,6 +20,8 @@ interface Schedule {
 interface Appointment {
   id: string;
   queueNumber: number;
+  treatmentName?: string | null;
+  treatmentPrice?: number | null;
   patient: { id: string; fullName: string };
   schedule: { title: string; scheduledAt: string };
 }
@@ -250,7 +252,17 @@ export function DoctorDashboard({
                       {a.patient.fullName}
                     </Link>
                   </div>
-                  <div className="text-xs text-slate-600">{a.schedule.title}</div>
+                  <div className="text-xs text-slate-600">
+                    {a.schedule.title}
+                    {a.treatmentName ? (
+                      <span className="ml-2 inline-block rounded bg-teal-50 px-2 py-0.5 font-medium text-teal-800">
+                        {a.treatmentName}
+                        {typeof a.treatmentPrice === "number" && a.treatmentPrice > 0
+                          ? ` · ₹${a.treatmentPrice.toLocaleString("en-IN")}`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => setRxAppt(a)} className="btn-primary min-h-[40px] py-1.5 text-xs">Write Rx</button>
