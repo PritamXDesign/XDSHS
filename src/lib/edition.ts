@@ -17,6 +17,7 @@ export interface ClinicConfig {
   clinicHours: string;
   clinicLogoUrl: string | null;
   clinicEmblemUrl: string | null;
+  clinicWebsiteUrl: string | null;
   hasCustomName: boolean;
   theme: ClinicTheme;
 }
@@ -62,6 +63,20 @@ function sanitizeLogoUrl(raw: string | undefined): string | null {
     return "/images/dantveda-emblem.png";
   }
   if (val.startsWith("/")) return val;
+  try {
+    const parsed = new URL(val);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function sanitizeWebsiteUrl(raw: string | undefined): string | null {
+  const val = raw?.trim();
+  if (!val) return null;
   try {
     const parsed = new URL(val);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -124,6 +139,7 @@ export function getClinicConfig(): ClinicConfig {
     process.env.CLINIC_HOURS ?? "",
     process.env.CLINIC_LOGO_URL ?? "",
     process.env.CLINIC_EMBLEM_URL ?? "",
+    process.env.CLINIC_WEBSITE_URL ?? "",
     process.env.CLINIC_COLOR_PRIMARY ?? "",
     process.env.CLINIC_COLOR_ACCENT ?? "",
     process.env.CLINIC_COLOR_BG ?? "",
@@ -138,6 +154,7 @@ export function getClinicConfig(): ClinicConfig {
   const clinicHours = process.env.CLINIC_HOURS?.trim() || "Mon–Sat · 9:00 AM – 6:00 PM";
   const clinicLogoUrl = sanitizeLogoUrl(process.env.CLINIC_LOGO_URL);
   const clinicEmblemUrl = sanitizeLogoUrl(process.env.CLINIC_EMBLEM_URL);
+  const clinicWebsiteUrl = sanitizeWebsiteUrl(process.env.CLINIC_WEBSITE_URL);
 
   const primary = normalizeHex(process.env.CLINIC_COLOR_PRIMARY, DEFAULT_PRIMARY);
   const accent = normalizeHex(process.env.CLINIC_COLOR_ACCENT, DEFAULT_ACCENT);
@@ -153,6 +170,7 @@ export function getClinicConfig(): ClinicConfig {
     clinicHours,
     clinicLogoUrl,
     clinicEmblemUrl,
+    clinicWebsiteUrl,
     hasCustomName: Boolean(customName),
     theme: {
       primary,

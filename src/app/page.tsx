@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { getSession, roleHomePath } from "@/lib/auth";
 import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { ClinicBrand } from "@/components/ClinicBrand";
-import { LandingSignOutButton } from "@/components/LandingSignOutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -47,30 +46,10 @@ export default async function LandingPage() {
     return (
       <div className="flex min-h-[100dvh] flex-col">
         <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
-          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-4 py-3 sm:px-6 sm:py-4">
             <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
               <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
             </Link>
-            <div className="flex items-center gap-2 sm:gap-3">
-              {session ? (
-                <>
-                  <Link
-                    href={roleHomePath(session.role)}
-                    className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
-                  >
-                    Open Portal
-                  </Link>
-                  <LandingSignOutButton csrfToken={session.csrfToken} />
-                </>
-              ) : (
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
-                >
-                  Sign in
-                </Link>
-              )}
-            </div>
           </div>
         </header>
 
@@ -94,38 +73,39 @@ export default async function LandingPage() {
             {clinic.clinicHours}
           </p>
           <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed opacity-80 sm:text-base">
-            Book your appointment directly with the doctor. Your personal details are encrypted and kept private.
+            Clinic management for doctor and reception staff. Patient details are encrypted and kept private.
           </p>
-          <div className="mt-8 flex w-full flex-col items-center gap-3">
+          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Link
-              href={
-                session
-                  ? session.role === "PATIENT"
-                    ? "/patient"
-                    : roleHomePath(session.role)
-                  : "/login?next=/patient"
-              }
-              className="btn-primary w-full px-8 py-3 text-base sm:w-auto sm:text-sm"
+              href={session ? roleHomePath(session.role) : "/login"}
+              className="btn-primary w-full px-7 py-3 text-base sm:w-auto sm:text-sm"
             >
-              {session && session.role !== "PATIENT" ? "Open Portal" : "Book Appointment"}
+              {session ? "Open Portal" : "Sign In"}
             </Link>
-            {!session && (
-              <p className="text-center text-sm text-slate-600">
-                New patient?{" "}
-                <Link
-                  href="/signup"
-                  className="brand-link inline-flex min-h-[36px] items-center font-medium hover:underline"
-                >
-                  Create an account
-                </Link>
-              </p>
-            )}
+            <Link
+              href="/signup"
+              className="btn-secondary w-full px-7 py-3 text-base sm:w-auto sm:text-sm"
+            >
+              Add New Patient
+            </Link>
           </div>
         </main>
 
         <footer className="border-t border-slate-200 bg-white/80 py-6">
           <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-            <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
+            <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
+              <span>&copy; 2027 <strong className="font-medium text-slate-700">{clinic.clinicName}</strong></span>
+              {clinic.clinicWebsiteUrl && (
+                <a
+                  href={clinic.clinicWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="brand-link font-medium hover:underline"
+                >
+                  Go to Website
+                </a>
+              )}
+            </span>
             <span>Powered by Smart Health Solution &middot; XD Studio</span>
           </div>
         </footer>
@@ -138,30 +118,10 @@ export default async function LandingPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-start px-4 py-3 sm:px-6 sm:py-4">
           <Link href="/" className="flex min-h-[44px] items-center gap-2 text-current">
             <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
           </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            {session ? (
-              <>
-                <Link
-                  href={roleHomePath(session.role)}
-                  className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
-                >
-                  Open Portal
-                </Link>
-                <LandingSignOutButton csrfToken={session.csrfToken} />
-              </>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
-              >
-                Sign in
-              </Link>
-            )}
-          </div>
         </div>
       </header>
 
@@ -176,30 +136,19 @@ export default async function LandingPage() {
             {clinic.clinicName} — modern TypeScript, Prisma, field-level encryption,
             strict role isolation, and full auditability.
           </p>
-          <div className="mt-8 flex w-full flex-col items-center gap-3">
+          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Link
-              href={
-                session
-                  ? session.role === "PATIENT"
-                    ? "/patient"
-                    : roleHomePath(session.role)
-                  : "/login?next=/patient"
-              }
-              className="btn-primary w-full px-8 py-3 text-base sm:w-auto sm:text-sm"
+              href={session ? roleHomePath(session.role) : "/login"}
+              className="btn-primary w-full px-7 py-3 text-base sm:w-auto sm:text-sm"
             >
-              {session && session.role !== "PATIENT" ? "Open Portal" : "Book Appointment"}
+              {session ? "Open Portal" : "Sign In"}
             </Link>
-            {!session && (
-              <p className="text-center text-sm text-slate-600">
-                New patient?{" "}
-                <Link
-                  href="/signup"
-                  className="brand-link inline-flex min-h-[36px] items-center font-medium hover:underline"
-                >
-                  Create an account
-                </Link>
-              </p>
-            )}
+            <Link
+              href="/signup"
+              className="btn-secondary w-full px-7 py-3 text-base sm:w-auto sm:text-sm"
+            >
+              Add New Patient
+            </Link>
           </div>
         </div>
 
@@ -218,7 +167,19 @@ export default async function LandingPage() {
 
       <footer className="border-t border-slate-200 bg-white/80 py-6">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
-          <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
+          <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
+            <span>&copy; 2027 <strong className="font-medium text-slate-700">XD Studio</strong>. All rights reserved.</span>
+            {clinic.clinicWebsiteUrl && (
+              <a
+                href={clinic.clinicWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="brand-link font-medium hover:underline"
+              >
+                Go to Website
+              </a>
+            )}
+          </span>
           <span>Powered by Smart Health Solution &middot; XD Studio</span>
         </div>
       </footer>
