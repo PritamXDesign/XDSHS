@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, UserPlus } from "lucide-react";
 import { formatDateTime } from "@/lib/date";
+import { WebsiteRequestsPanel } from "./WebsiteRequestsPanel";
 import {
   OTHER_TREATMENT_LABEL,
   OTHER_TREATMENT_VALUE,
@@ -67,7 +68,13 @@ function statusBadgeClass(status: string): string {
   }
 }
 
-export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
+export function ReceptionDashboard({
+  csrfToken,
+  edition = "solo",
+}: {
+  csrfToken: string;
+  edition?: "solo" | "hospital";
+}) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [treatments, setTreatments] = useState<Treatment[]>([]);
@@ -247,6 +254,13 @@ export function ReceptionDashboard({ csrfToken }: { csrfToken: string }) {
           )}
         </div>
       </div>
+
+      <WebsiteRequestsPanel
+        csrfToken={csrfToken}
+        role="RECEPTIONIST"
+        edition={edition}
+        onChanged={load}
+      />
 
       <div className="card overflow-hidden">
         <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">

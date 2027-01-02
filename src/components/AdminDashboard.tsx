@@ -404,14 +404,14 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                   <div className="text-xs text-slate-600">{a.schedule.doctor.fullName}</div>
                   <div className="mt-1 text-xs text-slate-500">{a.schedule.title} · {formatDateTime(a.schedule.scheduledAt)}</div>
                 </div>
-                <button onClick={() => cancelAppointment(a.id)} className="btn-danger w-full">Cancel Appointment</button>
+                <span className="status-booked self-start rounded-full px-2.5 py-0.5 text-[11px] font-medium">Read-only</span>
               </div>
             ))}
           </div>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
-                <tr><th className="px-4 py-3">Queue #</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Session</th><th className="px-4 py-3 text-right">Action</th></tr>
+                <tr><th className="px-4 py-3">Queue #</th><th className="px-4 py-3">Patient</th><th className="px-4 py-3">Doctor</th><th className="px-4 py-3">Session</th><th className="px-4 py-3 text-right">Access</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {appointments.map((a) => (
@@ -420,7 +420,7 @@ export function AdminDashboard({ csrfToken }: { csrfToken: string }) {
                     <td className="px-4 py-3 font-medium">{a.patient.fullName}</td>
                     <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.doctor.fullName}</td>
                     <td className="px-4 py-3 text-xs text-slate-600">{a.schedule.title} · {formatDateTime(a.schedule.scheduledAt)}</td>
-                    <td className="px-4 py-3 text-right"><button onClick={() => cancelAppointment(a.id)} className="btn-danger">Cancel</button></td>
+                    <td className="px-4 py-3 text-right text-xs text-slate-400">Read-only</td>
                   </tr>
                 ))}
               </tbody>

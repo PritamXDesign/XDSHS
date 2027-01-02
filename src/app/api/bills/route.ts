@@ -39,10 +39,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const allowed = isSoloEdition()
-    ? (["DOCTOR", "RECEPTIONIST"] as const)
-    : (["ADMIN", "DOCTOR", "RECEPTIONIST"] as const);
-  const { session, error } = await requireApiRole(req, [...allowed], { checkCsrf: true });
+  // Admin does no patient/billing mutations in either edition.
+  const { session, error } = await requireApiRole(req, ["DOCTOR", "RECEPTIONIST"], { checkCsrf: true });
   if (error) return error;
 
   const body = await req.json().catch(() => null);

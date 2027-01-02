@@ -6,8 +6,8 @@ import { logAudit, truncateIp } from "@/lib/audit";
 import { appointmentStatusSchema } from "@/lib/validation";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const allowed = isSoloEdition() ? ["DOCTOR", "RECEPTIONIST"] as const : ["ADMIN", "DOCTOR", "RECEPTIONIST"] as const;
-  const { session, error } = await requireApiRole(req, [...allowed], { checkCsrf: true });
+  // Admin cannot perform patient work (queue/appointment mutations) in either edition.
+  const { session, error } = await requireApiRole(req, ["DOCTOR", "RECEPTIONIST"], { checkCsrf: true });
   if (error) return error;
 
   const body = await req.json().catch(() => null);

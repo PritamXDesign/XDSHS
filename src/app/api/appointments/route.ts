@@ -15,10 +15,10 @@ export async function GET(req: Request) {
 
   const where =
     session.role === "PATIENT" && session.patientId
-      ? { patientId: session.patientId }
+      ? { patientId: session.patientId, status: { notIn: ["UNCONFIRMED", "REJECTED"] } }
       : session.role === "DOCTOR" && session.doctorId
-      ? { schedule: { doctorId: session.doctorId } }
-      : {};
+      ? { schedule: { doctorId: session.doctorId }, status: { notIn: ["UNCONFIRMED", "REJECTED"] } }
+      : { status: { notIn: ["UNCONFIRMED", "REJECTED"] } };
 
   const { searchParams } = new URL(req.url);
   const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? 50) || 50));
@@ -89,7 +89,13 @@ export async function POST(req: Request) {
         where: { id: scheduleId },
         include: {
           doctor: { select: { user: { select: { isActive: true } } } },
-          _count: { select: { appointments: { where: { status: "BOOKED" } } } },
+          _count: {
+            select: {
+              appointments: {
+                where: { status: { notIn: ["CANCELLED", "UNCONFIRMED", "REJECTED"] } },
+              },
+            },
+          },
         },
       });
 

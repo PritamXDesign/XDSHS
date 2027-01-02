@@ -6,9 +6,8 @@ import { logAudit, truncateIp } from "@/lib/audit";
 import { updateBillSchema } from "@/lib/validation";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  // Editing or cancelling a paid bill is strictly Admin/Doctor only (Doctor only in solo).
-  const allowed = isSoloEdition() ? (["DOCTOR"] as const) : (["ADMIN", "DOCTOR"] as const);
-  const { session, error } = await requireApiRole(req, [...allowed], { checkCsrf: true });
+  // Editing or cancelling a paid bill is strictly Doctor only (Admin does no patient/billing work).
+  const { session, error } = await requireApiRole(req, ["DOCTOR"], { checkCsrf: true });
   if (error) return error;
 
   const bill = await prisma.bill.findUnique({ where: { id: params.id } });

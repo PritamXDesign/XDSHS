@@ -1,13 +1,15 @@
 import { requirePageRole } from "@/lib/auth";
-import { getClinicConfig } from "@/lib/edition";
+import { getClinicConfig, getEdition } from "@/lib/edition";
 import { PortalShell } from "@/components/PortalShell";
 import { ReceptionDashboard } from "@/components/ReceptionDashboard";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReceptionPage() {
-  const session = await requirePageRole(["RECEPTIONIST", "ADMIN"]);
+  // Admin does no patient work (no walk-in tokens or queue management).
+  const session = await requirePageRole(["RECEPTIONIST"]);
   const clinic = getClinicConfig();
+  const edition = getEdition();
 
   return (
     <PortalShell
@@ -21,7 +23,7 @@ export default async function ReceptionPage() {
         { label: "Reports", href: "/reports" },
       ]}
     >
-      <ReceptionDashboard csrfToken={session.csrfToken} />
+      <ReceptionDashboard csrfToken={session.csrfToken} edition={edition} />
     </PortalShell>
   );
 }

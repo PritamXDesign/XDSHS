@@ -167,9 +167,15 @@ model Appointment {
   treatmentId    String?
   treatmentName  String?
   treatmentPrice Float?
-  notesEncrypted String?
-  sourceUrl      String?
-  arrivedAt      DateTime?
+  notesEncrypted   String?
+  sourceUrl        String?
+  approvedByUserId String?
+  approvedAt       DateTime?
+  rejectedByUserId String?
+  rejectedByName   String?
+  rejectedAt       DateTime?
+  rejectReason     String?
+  arrivedAt        DateTime?
   completedAt   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

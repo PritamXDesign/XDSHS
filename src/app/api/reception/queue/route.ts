@@ -28,6 +28,8 @@ export async function GET(req: Request) {
 
   const appointments = await prisma.appointment.findMany({
     where: {
+      // Confirmed queue only — pending/rejected Website Form requests live separately.
+      status: { notIn: ["UNCONFIRMED", "REJECTED"] },
       ...(session.role === "DOCTOR" && session.doctorId
         ? { schedule: { ...scheduleFilter, doctorId: session.doctorId } }
         : { schedule: scheduleFilter }),

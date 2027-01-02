@@ -381,12 +381,11 @@ export async function POST(req: Request) {
         });
       }
 
-      const token = schedule._count.appointments + 1;
       await tx.appointment.create({
         data: {
           patientId: patient.id,
           scheduleId: schedule.id,
-          queueNumber: token,
+          queueNumber: 0, // Assigned only when staff approves the request
           source: "WEBSITE_FORM",
           status: "UNCONFIRMED",
           treatmentId: matchedTreatment?.id ?? null,

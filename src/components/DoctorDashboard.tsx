@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ResetPasswordButton } from "./ResetPasswordButton";
+import { WebsiteRequestsPanel } from "./WebsiteRequestsPanel";
 import { formatDateTime } from "@/lib/date";
 
 const ReceptionistPanel = dynamic(
@@ -305,6 +306,13 @@ export function DoctorDashboard({
           </div>
         </div>
       </div>
+
+      <WebsiteRequestsPanel
+        csrfToken={csrfToken}
+        role="DOCTOR"
+        edition={edition}
+        onChanged={load}
+      />
 
       {isSolo && (
         <div className="pt-2">

@@ -5,9 +5,10 @@ import { logAudit, truncateIp } from "@/lib/audit";
 import { isSoloEdition } from "@/lib/edition";
 
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  // Admin cannot edit/cancel patient appointments in either edition.
   const { session, error } = await requireApiRole(
     req,
-    isSoloEdition() ? ["DOCTOR", "PATIENT"] : ["ADMIN", "DOCTOR", "PATIENT"],
+    ["DOCTOR", "PATIENT"],
     { checkCsrf: true }
   );
   if (error) return error;
@@ -22,7 +23,6 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
   }
 
   const isAllowed =
-    session.role === "ADMIN" ||
     (session.role === "PATIENT" && appointment.patientId === session.patientId) ||
     (session.role === "DOCTOR" && appointment.schedule.doctorId === session.doctorId);
 
