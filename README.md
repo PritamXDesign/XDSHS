@@ -42,7 +42,7 @@ One codebase ships **two server-enforced editions**, controlled by the `EDITION`
 - **Per-Clinic Branding:** Configure clinic name, primary/accent/background colours, logo, mobile emblem, and website link entirely via environment variables with automatic contrast calculation.
 - **Separate Database per Clinic:** Each deployed clinic or hospital connects to its own isolated PostgreSQL database.
 - **WhatsApp-Ready Links:** Generates `wa.me` message links for booking confirmation, token number, prescription ready, and follow-up reminders (manual send only; no WhatsApp API key required).
-- **Mobile-First & Fast:** Touch-friendly 44px minimum tap targets (360px+), composite PostgreSQL indexes, bounded/paginated APIs, `no-store` on live clinical data, cached specialties/clinic config, single-query revenue reports, and lazy-loaded `ReceptionistPanel`.
+- **Mobile-First & Fast:** Touch-friendly 44px minimum tap targets (360px+), consistent `DD/MM/YYYY` date formatting across the app and print views (`src/lib/date.ts`), composite PostgreSQL indexes, bounded/paginated APIs, `no-store` on live clinical data, cached specialties/clinic config, single-query revenue reports, and lazy-loaded `ReceptionistPanel`.
 
 ---
 
