@@ -96,13 +96,30 @@ export default async function LandingPage() {
           <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed opacity-80 sm:text-base">
             Book your appointment directly with the doctor. Your personal details are encrypted and kept private.
           </p>
-          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Link href="/login" className="btn-primary w-full px-7 py-3 text-base sm:w-auto sm:text-sm">
-              Book Appointment
+          <div className="mt-8 flex w-full flex-col items-center gap-3">
+            <Link
+              href={
+                session
+                  ? session.role === "PATIENT"
+                    ? "/patient"
+                    : roleHomePath(session.role)
+                  : "/login?next=/patient"
+              }
+              className="btn-primary w-full px-8 py-3 text-base sm:w-auto sm:text-sm"
+            >
+              {session && session.role !== "PATIENT" ? "Open Portal" : "Book Appointment"}
             </Link>
-            <Link href="/signup" className="btn-secondary w-full px-7 py-3 text-base sm:w-auto sm:text-sm">
-              New Patient Signup
-            </Link>
+            {!session && (
+              <p className="text-center text-sm text-slate-600">
+                New patient?{" "}
+                <Link
+                  href="/signup"
+                  className="brand-link inline-flex min-h-[36px] items-center font-medium hover:underline"
+                >
+                  Create an account
+                </Link>
+              </p>
+            )}
           </div>
         </main>
 
@@ -159,13 +176,30 @@ export default async function LandingPage() {
             {clinic.clinicName} — modern TypeScript, Prisma, field-level encryption,
             strict role isolation, and full auditability.
           </p>
-          <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Link href="/login" className="btn-primary w-full px-6 py-3 text-base sm:w-auto sm:text-sm">
-              Open Portal
+          <div className="mt-8 flex w-full flex-col items-center gap-3">
+            <Link
+              href={
+                session
+                  ? session.role === "PATIENT"
+                    ? "/patient"
+                    : roleHomePath(session.role)
+                  : "/login?next=/patient"
+              }
+              className="btn-primary w-full px-8 py-3 text-base sm:w-auto sm:text-sm"
+            >
+              {session && session.role !== "PATIENT" ? "Open Portal" : "Book Appointment"}
             </Link>
-            <Link href="/signup" className="btn-secondary w-full px-6 py-3 text-base sm:w-auto sm:text-sm">
-              Create Patient Account
-            </Link>
+            {!session && (
+              <p className="text-center text-sm text-slate-600">
+                New patient?{" "}
+                <Link
+                  href="/signup"
+                  className="brand-link inline-flex min-h-[36px] items-center font-medium hover:underline"
+                >
+                  Create an account
+                </Link>
+              </p>
+            )}
           </div>
         </div>
 

@@ -9,9 +9,11 @@ import { PasswordInput } from "./PasswordInput";
 export function LoginForm({
   clinicName,
   clinicLogoUrl,
+  nextPath,
 }: {
   clinicName: string;
   clinicLogoUrl: string | null;
+  nextPath?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -34,7 +36,13 @@ export function LoginForm({
         setError(data.error ?? "Sign-in failed.");
         return;
       }
-      router.push(data.redirectTo ?? "/");
+      const target =
+        data.mustChangePassword
+          ? "/change-password"
+          : data.role === "PATIENT" && nextPath === "/patient"
+            ? "/patient"
+            : data.redirectTo ?? "/";
+      router.push(target);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
