@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Clock, FileLock2, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getSession, roleHomePath } from "@/lib/auth";
 import { getClinicConfig, isSoloEdition } from "@/lib/edition";
 import { ClinicBrand } from "@/components/ClinicBrand";
+import { LandingSignOutButton } from "@/components/LandingSignOutButton";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +36,13 @@ export default async function LandingPage() {
   const clinic = getClinicConfig();
 
   if (solo) {
-    const doctor = await prisma.doctorProfile.findFirst({
-      orderBy: { createdAt: "asc" },
-      select: { fullName: true },
-    });
+    const [session, doctor] = await Promise.all([
+      getSession(),
+      prisma.doctorProfile.findFirst({
+        orderBy: { createdAt: "asc" },
+        select: { fullName: true },
+      }),
+    ]);
 
     return (
       <div className="flex min-h-[100dvh] flex-col">
@@ -47,18 +52,24 @@ export default async function LandingPage() {
               <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
             </Link>
             <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                href="/login"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/signup"
-                className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
-              >
-                Book Visit
-              </Link>
+              {session ? (
+                <>
+                  <Link
+                    href={roleHomePath(session.role)}
+                    className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
+                  >
+                    Open Portal
+                  </Link>
+                  <LandingSignOutButton csrfToken={session.csrfToken} />
+                </>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </div>
         </header>
@@ -105,6 +116,8 @@ export default async function LandingPage() {
     );
   }
 
+  const session = await getSession();
+
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <header className="brand-primary-bg sticky top-0 z-20 shadow-sm">
@@ -113,18 +126,24 @@ export default async function LandingPage() {
             <ClinicBrand clinicName={clinic.clinicName} logoUrl={clinic.clinicLogoUrl} />
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/login"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
-            >
-              Sign up
-            </Link>
+            {session ? (
+              <>
+                <Link
+                  href={roleHomePath(session.role)}
+                  className="brand-accent-badge inline-flex min-h-[44px] items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition hover:opacity-90 sm:px-4"
+                >
+                  Open Portal
+                </Link>
+                <LandingSignOutButton csrfToken={session.csrfToken} />
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-current/30 bg-white/10 px-3.5 text-sm font-medium transition hover:bg-white/20 sm:px-4"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </div>
       </header>
