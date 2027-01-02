@@ -99,7 +99,8 @@ export function PasswordInput({
           required={required}
           disabled={disabled}
           minLength={minLength}
-          className={`input ${allowGenerate ? "pr-24" : "pr-12"}`}
+          className="input"
+          style={{ paddingRight: allowGenerate ? "5.75rem" : "3.25rem" }}
         />
         <div className="absolute right-1 flex items-center">
           {allowGenerate && (
@@ -107,8 +108,8 @@ export function PasswordInput({
               type="button"
               disabled={disabled}
               onClick={handleGenerate}
-              aria-label="Generate strong password"
-              title="Generate & copy strong password"
+              aria-label="Generate Password"
+              title="Generate Password"
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
             >
               <RefreshCw className="h-4 w-4" />
