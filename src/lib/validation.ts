@@ -29,6 +29,7 @@ export const signupSchema = z.object({
   phone: z.string().trim().min(7, "Phone number is required.").max(24),
   address: z.string().trim().min(4, "Address is required.").max(255),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format."),
+  consentAccepted: z.boolean().optional(),
 });
 
 export const createDoctorSchema = z.object({
@@ -57,6 +58,7 @@ export const updatePatientProfileSchema = z.object({
   phone: z.string().trim().min(7).max(24),
   address: z.string().trim().min(4).max(255),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format."),
+  consentAccepted: z.boolean().optional(),
 });
 
 export const createScheduleSchema = z.object({
@@ -193,6 +195,7 @@ export const updateBillSchema = z.object({
   paymentMode: z.enum(["CASH", "UPI", "CARD", "ONLINE"]).optional().nullable(),
   paymentReference: z.string().trim().max(120).optional().nullable(),
   action: z.enum(["UPDATE", "CANCEL"]).optional().default("UPDATE"),
+  reason: z.string().trim().min(3, "Please provide a reason for editing the bill.").max(240).optional(),
   cancelReason: z.string().trim().max(240).optional(),
 });
 

@@ -317,6 +317,7 @@ export async function POST(req: Request) {
                 fullName: sanitizedName,
                 phoneEncrypted: encryptPii(normalizedPhone),
                 phoneBlindIndex,
+                consentAcceptedAt: new Date(),
               },
             },
           },

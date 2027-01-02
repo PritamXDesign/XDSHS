@@ -4,6 +4,7 @@ import { PortalShell } from "@/components/PortalShell";
 import { ChangeEmailForm } from "@/components/ChangeEmailForm";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 import { TreatmentsManager } from "@/components/TreatmentsManager";
+import { DataExportBackupPanel } from "@/components/DataExportBackupPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,12 @@ export default async function SettingsPage() {
           <ChangePasswordForm csrfToken={session.csrfToken} required={false} />
         </div>
 
+        {canManageTreatments && (
+          <DataExportBackupPanel
+            csrfToken={session.csrfToken}
+            isSoloDoctor={solo && session.role === "DOCTOR"}
+          />
+        )}
         {canManageTreatments && (
           <TreatmentsManager csrfToken={session.csrfToken} mode="manage" />
         )}

@@ -55,6 +55,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ bill: cancelled });
   }
 
+  if (!parsed.data.reason || parsed.data.reason.trim().length < 3) {
+    return NextResponse.json(
+      { error: "A reason is required to edit a bill after creation." },
+      { status: 400 }
+    );
+  }
+
   const consultationFee = parsed.data.consultationFee ?? bill.consultationFee;
   const procedureCharges = parsed.data.procedureCharges ?? bill.procedureCharges;
   const discount = parsed.data.discount ?? bill.discount;
@@ -71,6 +78,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         procedureCharges,
         discount,
         totalAmount,
+        originalTotalAmount: bill.originalTotalAmount ?? bill.totalAmount,
+        editReason: parsed.data.reason?.trim() ?? null,
+        lastEditedByUserId: session.userId,
+        lastEditedByName: session.displayName,
+        lastEditedAt: new Date(),
         paidAmount,
         balanceAmount,
         paymentMode: parsed.data.paymentMode ?? bill.paymentMode,
@@ -92,7 +104,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     resourceType: "BILL",
     resourceId: bill.id,
     outcome: "SUCCESS",
-    metadata: { previousStatus: bill.status, totalAmount, paidAmount },
+    metadata: {
+      previousStatus: bill.status,
+      originalTotalAmount: bill.originalTotalAmount ?? bill.totalAmount,
+      totalAmount,
+      paidAmount,
+      hasReason: true,
+    },
     ipPrefix: truncateIp(req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip")),
   });
 

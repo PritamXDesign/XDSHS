@@ -38,7 +38,11 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
 
-  await prisma.appointment.delete({ where: { id: params.id } });
+  // No hard delete — archive/cancel the appointment so history & audit remain intact.
+  await prisma.appointment.update({
+    where: { id: params.id },
+    data: { status: "CANCELLED" },
+  });
 
   await logAudit({
     actorUserId: session.userId,

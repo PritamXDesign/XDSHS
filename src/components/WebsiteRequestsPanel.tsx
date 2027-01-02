@@ -85,10 +85,10 @@ export function WebsiteRequestsPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Globe className="brand-primary-text h-4 w-4" />
-          <span>Website Form Requests</span>
+          <span>Website Requests</span>
           {!isHospitalDoctor && pending.length > 0 && (
-            <span className="status-arrived rounded-full px-2 py-0.5 text-[11px] font-semibold">
-              {pending.length} pending
+            <span className="status-pending rounded-full px-2 py-0.5 text-[11px] font-semibold">
+              {pending.length} waiting
             </span>
           )}
         </div>
@@ -126,8 +126,8 @@ export function WebsiteRequestsPanel({
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="status-arrived rounded-full px-2.5 py-0.5 text-[11px] font-medium">
-                      Website Form — Unconfirmed
+                    <span className="status-pending rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                      Waiting for Approval
                     </span>
                     <span className="text-sm font-semibold text-slate-900">{item.patient.fullName}</span>
                     {item.patient.phone && (
@@ -187,7 +187,10 @@ export function WebsiteRequestsPanel({
                   <button
                     type="button"
                     disabled={busyId === item.id}
-                    onClick={() => act(item.id, "REJECT", reasons[item.id])}
+                    onClick={() => {
+                      if (!confirm(`Reject website request from ${item.patient.fullName}?`)) return;
+                      void act(item.id, "REJECT", reasons[item.id]);
+                    }}
                     className="btn-danger"
                   >
                     Confirm Reject
@@ -198,7 +201,7 @@ export function WebsiteRequestsPanel({
           ))}
           {pending.length === 0 && (
             <div className="px-4 py-6 text-center text-xs text-slate-500">
-              No pending website form requests.
+              No website requests waiting for approval right now.
             </div>
           )}
         </div>

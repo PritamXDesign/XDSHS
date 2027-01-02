@@ -123,9 +123,10 @@ model PatientProfile {
   nicBlindIndex    String?  @unique
   phoneEncrypted   String?
   phoneBlindIndex  String?
-  addressEncrypted String?
-  dobEncrypted     String?
-  createdAt        DateTime @default(now())
+  addressEncrypted  String?
+  dobEncrypted      String?
+  consentAcceptedAt DateTime?
+  createdAt         DateTime  @default(now())
   updatedAt        DateTime @updatedAt
 
   user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -234,13 +235,18 @@ model Bill {
   appointmentId    String    @unique
   patientId        String
   doctorId         String
-  consultationFee  Float     @default(0)
-  procedureCharges Float     @default(0)
-  treatmentName    String?
-  treatmentPrice   Float?
-  discount         Float     @default(0)
-  totalAmount      Float     @default(0)
-  paidAmount       Float     @default(0)
+  consultationFee     Float     @default(0)
+  procedureCharges    Float     @default(0)
+  treatmentName       String?
+  treatmentPrice      Float?
+  discount            Float     @default(0)
+  totalAmount         Float     @default(0)
+  originalTotalAmount Float?
+  editReason          String?
+  lastEditedByUserId  String?
+  lastEditedByName    String?
+  lastEditedAt        DateTime?
+  paidAmount          Float     @default(0)
   balanceAmount    Float     @default(0)
   paymentMode      String?   // "CASH" | "UPI" | "CARD" | "ONLINE"
   paymentReference String?   // Receipt/UPI/transaction ref (never card numbers)
@@ -297,4 +303,12 @@ model AuditLog {
   @@index([createdAt])
   @@index([actorUserId])
   @@index([action])
+}
+
+model BackupStatus {
+  id                String    @id @default("default")
+  lastBackupAt      DateTime?
+  lastRestoreTestAt DateTime?
+  restoreTestStatus String?   // "PASSED" | "PENDING" | "FAILED"
+  updatedAt         DateTime  @updatedAt
 }

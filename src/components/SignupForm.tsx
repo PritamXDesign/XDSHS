@@ -26,6 +26,7 @@ export function SignupForm({
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   function update(field: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -39,7 +40,7 @@ export function SignupForm({
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, consentAccepted }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -115,7 +116,19 @@ export function SignupForm({
               onChange={(val) => update("password", val)}
             />
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base sm:text-sm">
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
+            <input
+              type="checkbox"
+              required
+              checked={consentAccepted}
+              onChange={(e) => setConsentAccepted(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-teal-700"
+            />
+            <span>
+              I agree that my name, phone, address, date of birth, and optional Aadhaar No. are stored encrypted for clinic care. Only the doctor and receptionist can access what their role needs. You may request deletion anytime from your patient portal or by contacting the clinic.
+            </span>
+          </label>
+          <button type="submit" disabled={loading || !consentAccepted} className="btn-primary w-full py-3 text-base sm:text-sm">
             {loading ? "Creating account..." : "Create account"}
           </button>
         </form>

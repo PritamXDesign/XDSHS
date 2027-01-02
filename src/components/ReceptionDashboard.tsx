@@ -54,14 +54,16 @@ const STATUSES = ["UNCONFIRMED", "BOOKED", "ARRIVED", "IN_CONSULTATION", "DONE",
 function statusBadgeClass(status: string): string {
   switch (status) {
     case "UNCONFIRMED":
+      return "status-pending";
     case "ARRIVED":
-      return "status-arrived";
+      return "status-arrived-real";
     case "IN_CONSULTATION":
       return "status-in-consultation";
     case "DONE":
       return "status-done";
     case "NO_SHOW":
     case "CANCELLED":
+    case "REJECTED":
       return "status-no-show";
     default:
       return "status-booked";
@@ -81,6 +83,9 @@ export function ReceptionDashboard({
   const [scope, setScope] = useState<"today" | "all">("today");
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [matchedPatientHint, setMatchedPatientHint] = useState<string | null>(null);
+  const [savingWalkin, setSavingWalkin] = useState(false);
+  const [savingBill, setSavingBill] = useState(false);
   const [form, setForm] = useState({ scheduleId: "", phone: "", fullName: "", dob: "", nic: "", treatmentId: "" });
   const [billAppt, setBillAppt] = useState<QueueItem | null>(null);
   const [billForm, setBillForm] = useState({
@@ -91,6 +96,7 @@ export function ReceptionDashboard({
     paidAmount: "500",
     paymentMode: "CASH",
     paymentReference: "",
+    reason: "",
   });
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -120,38 +126,67 @@ export function ReceptionDashboard({
 
   async function lookupByPhone(phone: string) {
     setForm((prev) => ({ ...prev, phone }));
+    setMatchedPatientHint(null);
     const digits = phone.replace(/\D/g, "");
     if (digits.length >= 7) {
       const res = await fetch(`/api/reception/patients/search?q=${encodeURIComponent(phone)}`);
       const data = await res.json();
-      const first: SearchHit | undefined = data.patients?.[0];
+      const first: (SearchHit & { lastVisit?: { createdAt: string } | string | null }) | undefined = data.patients?.[0];
       if (first) {
         setForm((prev) => ({
           ...prev,
           fullName: first.fullName,
           dob: first.dob ?? prev.dob,
         }));
+        const lastVisitText =
+          first.lastVisit && typeof first.lastVisit === "object"
+            ? formatDateTime(first.lastVisit.createdAt)
+            : typeof first.lastVisit === "string"
+              ? first.lastVisit
+              : null;
+        setMatchedPatientHint(
+          `Existing patient found: ${first.fullName}${lastVisitText ? ` · Last visit ${lastVisitText}` : ""}`
+        );
       }
     }
   }
 
   async function addWalkin(e: React.FormEvent) {
     e.preventDefault();
+    if (savingWalkin) return;
+    setSavingWalkin(true);
     setError(null); setMessage(null);
-    const res = await fetch("/api/reception/walkin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-      body: JSON.stringify({
-        ...form,
-        treatmentId: form.treatmentId || undefined,
-        treatmentName: form.treatmentId === OTHER_TREATMENT_VALUE ? OTHER_TREATMENT_LABEL : undefined,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) { setError(data.error ?? "Could not add walk-in."); return; }
-    setMessage(`Walk-in added! Token #${data.tokenNumber}`);
-    setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "", nic: "", treatmentId: "" }));
-    load();
+    try {
+      const res = await fetch("/api/reception/walkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({
+          ...form,
+          treatmentId: form.treatmentId || undefined,
+          treatmentName: form.treatmentId === OTHER_TREATMENT_VALUE ? OTHER_TREATMENT_LABEL : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? "Could not add patient."); return; }
+      setMessage(`Token ${data.tokenNumber} created for ${form.fullName}`);
+      setForm((prev) => ({ ...prev, phone: "", fullName: "", dob: "", nic: "", treatmentId: "" }));
+      setMatchedPatientHint(null);
+      load();
+    } finally {
+      setSavingWalkin(false);
+    }
+  }
+
+  async function callNext() {
+    const next = queue.find((q) => q.status === "ARRIVED" || q.status === "BOOKED");
+    if (!next) {
+      setError("No waiting patient to call next.");
+      return;
+    }
+    setError(null);
+    setMessage(null);
+    await updateStatus(next.id, "IN_CONSULTATION");
+    setMessage(`Token ${next.tokenNumber} (${next.patient.fullName}) is now In Consultation.`);
   }
 
   async function updateStatus(id: string, status: string) {
@@ -165,28 +200,33 @@ export function ReceptionDashboard({
 
   async function submitBill(e: React.FormEvent) {
     e.preventDefault();
-    if (!billAppt) return;
+    if (!billAppt || savingBill) return;
+    setSavingBill(true);
     setError(null); setMessage(null);
-    const res = await fetch("/api/bills", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-      body: JSON.stringify({
-        appointmentId: billAppt.id,
-        consultationFee: Number(billForm.consultationFee),
-        procedureCharges: Number(billForm.procedureCharges),
-        treatmentName: billForm.treatmentName || null,
-        treatmentPrice: billAppt.treatmentPrice ?? null,
-        discount: Number(billForm.discount),
-        paidAmount: Number(billForm.paidAmount),
-        paymentMode: billForm.paymentMode,
-        paymentReference: billForm.paymentReference || null,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) { setError(data.error ?? "Billing failed."); return; }
-    setMessage("Bill saved.");
-    setBillAppt(null);
-    load();
+    try {
+      const res = await fetch("/api/bills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({
+          appointmentId: billAppt.id,
+          consultationFee: Number(billForm.consultationFee),
+          procedureCharges: Number(billForm.procedureCharges),
+          treatmentName: billForm.treatmentName || null,
+          treatmentPrice: billAppt.treatmentPrice ?? null,
+          discount: Number(billForm.discount),
+          paidAmount: Number(billForm.paidAmount),
+          paymentMode: billForm.paymentMode,
+          paymentReference: billForm.paymentReference || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? "Billing failed."); return; }
+      setMessage(`Bill saved for ${billAppt.patient.fullName}.`);
+      setBillAppt(null);
+      load();
+    } finally {
+      setSavingBill(false);
+    }
   }
 
   return (
@@ -197,10 +237,13 @@ export function ReceptionDashboard({
       <div className="grid gap-5 lg:grid-cols-3">
         <form onSubmit={addWalkin} className="card space-y-3.5 p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold sm:text-base">
-            <UserPlus className="h-4 w-4 text-blue-600" />
-            Quick Walk-In Token
+            <UserPlus className="brand-primary-text h-4 w-4" />
+            Add Patient
           </h2>
           <input required type="tel" inputMode="tel" placeholder="Phone number first (auto-fills)" className="input" value={form.phone} onChange={(e) => lookupByPhone(e.target.value)} />
+          {matchedPatientHint && (
+            <div className="status-booked rounded-lg px-2.5 py-1.5 text-xs">{matchedPatientHint}</div>
+          )}
           <input required placeholder="Patient full name" className="input" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           <input type="date" className="input" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
           <input inputMode="numeric" placeholder="Aadhaar No. (optional)" className="input" value={form.nic} onChange={(e) => setForm({ ...form, nic: e.target.value })} />
@@ -222,7 +265,9 @@ export function ReceptionDashboard({
               <option value={OTHER_TREATMENT_VALUE}>{OTHER_TREATMENT_LABEL}</option>
             </select>
           )}
-          <button type="submit" className="btn-primary w-full">Issue Walk-In Token</button>
+          <button type="submit" disabled={savingWalkin} className="btn-primary w-full">
+            {savingWalkin ? "Creating Token..." : "Issue Walk-In Token"}
+          </button>
         </form>
 
         <div className="card p-5 lg:col-span-2">
@@ -263,8 +308,16 @@ export function ReceptionDashboard({
       />
 
       <div className="card overflow-hidden">
-        <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
-          Live Queue ({queue.length}) <span className="ml-1 text-xs font-normal text-slate-500">(online + walk-ins)</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+          <span>
+            Today&apos;s Queue ({queue.length}){" "}
+            <span className="ml-1 text-xs font-normal text-slate-500">(online + walk-ins)</span>
+          </span>
+          {queue.some((q) => q.status === "ARRIVED" || q.status === "BOOKED") && (
+            <button type="button" onClick={callNext} className="btn-primary min-h-[36px] px-3 py-1 text-xs">
+              Call Next
+            </button>
+          )}
         </div>
         <div className="divide-y divide-slate-100">
           {queue.map((item) => (
@@ -336,6 +389,7 @@ export function ReceptionDashboard({
                       paidAmount: String(item.bill?.paidAmount ?? (consult + prefillProc)),
                       paymentMode: "CASH",
                       paymentReference: "",
+                      reason: "",
                     });
                   }}
                   className="btn-secondary min-h-[40px] py-1.5 text-xs"
@@ -351,7 +405,9 @@ export function ReceptionDashboard({
             </div>
           ))}
           {queue.length === 0 && (
-            <div className="px-4 py-8 text-center text-sm text-slate-500">No appointments in queue.</div>
+            <div className="px-4 py-8 text-center text-sm text-slate-500">
+              No patients in queue yet. Add a walk-in or approve a website request.
+            </div>
           )}
         </div>
       </div>
@@ -405,7 +461,9 @@ export function ReceptionDashboard({
             </div>
             <div className="flex gap-2 pt-2">
               <button type="button" onClick={() => setBillAppt(null)} className="btn-secondary flex-1">Cancel</button>
-              <button type="submit" className="btn-primary flex-1">Save Bill</button>
+              <button type="submit" disabled={savingBill} className="btn-primary flex-1">
+                {savingBill ? "Saving..." : "Save Bill"}
+              </button>
             </div>
           </form>
         </div>

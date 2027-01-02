@@ -71,6 +71,13 @@ export function DoctorDashboard({
   const [maxPatients, setMaxPatients] = useState("12");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{
+    todayPatients: number;
+    pendingRequests: number;
+    yesterdayCollection: number;
+    backupStale: boolean;
+  } | null>(null);
+  const [savingRx, setSavingRx] = useState(false);
 
   // Prescription modal state
   const [rxAppt, setRxAppt] = useState<Appointment | null>(null);
@@ -83,16 +90,18 @@ export function DoctorDashboard({
   const [tplName, setTplName] = useState("");
 
   const load = useCallback(async () => {
-    const [s, a, p, t] = await Promise.all([
+    const [s, a, p, t, sum] = await Promise.all([
       fetch("/api/schedules").then((r) => r.json()),
       fetch("/api/appointments").then((r) => r.json()),
       fetch("/api/patients").then((r) => r.json()),
       fetch("/api/prescriptions/templates").then((r) => r.json()),
+      fetch("/api/doctor/summary").then((r) => (r.ok ? r.json() : null)),
     ]);
     setSchedules(s.schedules ?? []);
     setAppointments(a.appointments ?? []);
     setPatients(p.patients ?? []);
     setTemplates(t.templates ?? []);
+    if (sum) setSummary(sum);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -146,27 +155,32 @@ export function DoctorDashboard({
 
   async function submitPrescription(e: React.FormEvent) {
     e.preventDefault();
-    if (!rxAppt) return;
+    if (!rxAppt || savingRx) return;
+    setSavingRx(true);
     setError(null); setMessage(null);
-    const cleaned = rxItems.filter((i) => i.name.trim().length > 0);
-    const res = await fetch("/api/prescriptions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
-      body: JSON.stringify({
-        appointmentId: rxAppt.id,
-        diagnosis: rxDiagnosis,
-        notes: rxNotes,
-        items: cleaned,
-        followUpDate: rxFollowUp,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) { setError(data.error ?? "Could not save prescription."); return; }
-    setMessage("Prescription saved (encrypted at rest).");
-    setRxAppt(null);
-    setRxDiagnosis(""); setRxNotes(""); setRxFollowUp("");
-    setRxItems([{ name: "", dose: "", frequency: "1-0-1", duration: "5 days", instructions: "After food" }]);
-    load();
+    try {
+      const cleaned = rxItems.filter((i) => i.name.trim().length > 0);
+      const res = await fetch("/api/prescriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        body: JSON.stringify({
+          appointmentId: rxAppt.id,
+          diagnosis: rxDiagnosis,
+          notes: rxNotes,
+          items: cleaned,
+          followUpDate: rxFollowUp,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? "Could not save prescription."); return; }
+      setMessage(`Prescription saved for ${rxAppt.patient.fullName}.`);
+      setRxAppt(null);
+      setRxDiagnosis(""); setRxNotes(""); setRxFollowUp("");
+      setRxItems([{ name: "", dose: "", frequency: "1-0-1", duration: "5 days", instructions: "After food" }]);
+      load();
+    } finally {
+      setSavingRx(false);
+    }
   }
 
   const todayKey = new Date().toDateString();
@@ -180,18 +194,26 @@ export function DoctorDashboard({
       {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">{message}</div>}
       {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</div>}
 
+      {summary?.backupStale && (
+        <div className="status-pending rounded-xl px-3.5 py-2.5 text-xs">
+          Backup alert: no database backup recorded in the last 26 hours. Visit <Link href="/settings" className="font-semibold underline">Settings</Link> to check backup status or export a copy.
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <div className="card p-4 sm:p-5">
-          <div className="text-xs text-slate-500">{isSolo ? "Today's Appointments" : "My Sessions"}</div>
-          <div className="mt-1 text-2xl font-bold sm:text-3xl">{isSolo ? todaysAppointments.length : schedules.length}</div>
+          <div className="text-xs text-slate-500">Today&apos;s Patients</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">{summary ? summary.todayPatients : todaysAppointments.length}</div>
         </div>
         <div className="card p-4 sm:p-5">
-          <div className="text-xs text-slate-500">{isSolo ? "Active Queue" : "Upcoming Bookings"}</div>
-          <div className="mt-1 text-2xl font-bold sm:text-3xl">{appointments.length}</div>
+          <div className="text-xs text-slate-500">Waiting Website Requests</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">{summary ? summary.pendingRequests : 0}</div>
         </div>
         <div className="card p-4 sm:p-5">
-          <div className="text-xs text-slate-500">{isSolo ? "Clinic Patients" : "Assigned Patients"}</div>
-          <div className="mt-1 text-2xl font-bold sm:text-3xl">{patients.length}</div>
+          <div className="text-xs text-slate-500">Yesterday&apos;s Collection</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl">
+            ₹{(summary?.yesterdayCollection ?? 0).toLocaleString("en-IN")}
+          </div>
         </div>
       </div>
 
@@ -389,7 +411,9 @@ export function DoctorDashboard({
 
             <div className="flex gap-2 pt-1">
               <button type="button" onClick={() => setRxAppt(null)} className="btn-secondary flex-1">Cancel</button>
-              <button type="submit" className="btn-primary flex-1">Save Prescription</button>
+              <button type="submit" disabled={savingRx} className="btn-primary flex-1">
+                {savingRx ? "Saving..." : "Save Prescription"}
+              </button>
             </div>
           </form>
         </div>

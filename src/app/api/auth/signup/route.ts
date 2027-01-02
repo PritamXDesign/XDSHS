@@ -70,6 +70,7 @@ export async function POST(req: Request) {
           phoneBlindIndex: computeBlindIndex(phone),
           addressEncrypted: encryptPii(address),
           dobEncrypted: encryptPii(dob),
+          consentAcceptedAt: new Date(),
         },
       },
     },
