@@ -101,29 +101,31 @@ async function main() {
     // the single doctor's email & password from SOLO_DOCTOR_* env vars.
     if (existingDoctor && process.env.FORCE_RESET_SOLO_DOCTOR === "true") {
       passwordSchema.parse(password);
-      await prisma.$transaction(async (tx) => {
-        await tx.user.update({
+      // Compute scrypt hash BEFORE opening the DB transaction to avoid P2028 timeouts.
+      const newPasswordHash = await hashPassword(password);
+      await prisma.$transaction([
+        prisma.user.update({
           where: { id: existingDoctor.userId },
           data: {
             email,
-            passwordHash: await hashPassword(password),
+            passwordHash: newPasswordHash,
             isActive: true,
             mustChangePassword: false,
             failedLoginAttempts: 0,
             lockedUntil: null,
           },
-        });
-        await tx.session.deleteMany({ where: { userId: existingDoctor.userId } });
-      });
-      await prisma.auditLog.create({
-        data: {
-          actorRole: "SYSTEM",
-          action: "SOLO_DOCTOR_ENV_RESET",
-          resourceType: "USER",
-          resourceId: existingDoctor.userId,
-          outcome: "SUCCESS",
-        },
-      });
+        }),
+        prisma.session.deleteMany({ where: { userId: existingDoctor.userId } }),
+        prisma.auditLog.create({
+          data: {
+            actorRole: "SYSTEM",
+            action: "SOLO_DOCTOR_ENV_RESET",
+            resourceType: "USER",
+            resourceId: existingDoctor.userId,
+            outcome: "SUCCESS",
+          },
+        }),
+      ]);
       console.log("Solo mode: reset single doctor email/password from env (remove FORCE_RESET_SOLO_DOCTOR after login).");
       return;
     }
